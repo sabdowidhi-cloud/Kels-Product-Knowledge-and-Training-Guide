@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Produk KELS pada katalog Informa Electronics Alam Sutera.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "Kode SKU produk KELS",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama produk",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "section": {
+          "type": "string",
+          "description": "Slug kategori produk",
+          "enum": ["pijat", "rumah", "oven", "rice", "minuman", "blender"],
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "category": {
+          "type": "string",
+          "description": "Nama kategori produk",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badge": {
+          "type": "string",
+          "description": "Label sub-kategori atau tier produk",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "brand": {
+          "type": "string",
+          "description": "Nama brand produk",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "priceOrig": {
+          "type": "number",
+          "description": "Harga normal dalam Rupiah"
+        },
+        "priceNow": {
+          "type": "number",
+          "description": "Harga promo dalam Rupiah"
+        },
+        "discount": {
+          "type": "number",
+          "description": "Persentase diskon (0-100)"
+        },
+        "img": {
+          "type": "string",
+          "description": "URL gambar produk (kosong jika belum memiliki foto)",
+          "maxLength": 500
+        },
+        "colorLabel": {
+          "type": "string",
+          "description": "Label warna utama produk",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "colors": {
+          "type": "array",
+          "description": "Daftar varian warna dan SKU masing-masing"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Chip keunggulan singkat pada kartu katalog"
+        },
+        "desc": {
+          "type": "string",
+          "description": "Deskripsi produk",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "specs": {
+          "type": "object",
+          "description": "Spesifikasi teknis produk (key-value)"
+        },
+        "advantages": {
+          "type": "array",
+          "description": "Daftar selling points / FAB produk"
+        },
+        "salesPitch": {
+          "type": "string",
+          "description": "Contoh kalimat pembuka sales",
+          "maxLength": 600
+        },
+        "upsell": {
+          "type": "array",
+          "description": "Rekomendasi upselling (targetId, reason, script)"
+        },
+        "crossIds": {
+          "type": "array",
+          "description": "Daftar ID produk rekomendasi cross-selling"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Status aktif/nonaktif produk pada katalog publik"
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Urutan tampilan rekomendasi sales"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembuatan dokumen"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembaruan terakhir"
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID administrator yang terakhir mengubah",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "section",
+        "category",
+        "badge",
+        "brand",
+        "priceOrig",
+        "priceNow",
+        "discount",
+        "img",
+        "colorLabel",
+        "colors",
+        "tags",
+        "desc",
+        "specs",
+        "advantages",
+        "salesPitch",
+        "upsell",
+        "crossIds",
+        "isActive",
+        "sortOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Akun administrator yang memiliki akses tulis pada katalog produk.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email Google administrator",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan administrator",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Peran akses",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp penambahan admin"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID admin yang menambahkan",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "createdBy"]
+    },
+    "CatalogMeta": {
+      "title": "CatalogMeta",
+      "description": "Metadata status migrasi dan verifikasi katalog KELS di Firestore.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Status verifikasi migrasi",
+          "enum": ["pending", "verified"]
+        },
+        "totalProducts": {
+          "type": "number",
+          "description": "Total produk terverifikasi"
+        },
+        "verifiedBy": {
+          "type": "string",
+          "description": "UID admin pemverifikasi",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp verifikasi migrasi"
+        }
+      },
+      "required": ["status", "totalProducts", "verifiedBy", "verifiedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Koleksi utama katalog produk KELS. Publik hanya boleh membaca produk dengan isActive == true; hanya admin terverifikasi yang dapat menambah, mengubah, atau menghapus."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar administrator terotorisasi (terisolasi PII, hanya dapat dibaca/dikelola admin atau pemilik UID sendiri)."
+    },
+    "/catalog_meta/{docId}": {
+      "schema": { "$ref": "#/entities/CatalogMeta" },
+      "description": "Metadata verifikasi migrasi katalog produk (khusus admin)."
+    }
+  }
+}

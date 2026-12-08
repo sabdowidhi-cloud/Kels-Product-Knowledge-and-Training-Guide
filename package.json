@@ -1,0 +1,20 @@
+{
+  "name": "pktg-kels-for-floor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check app-main.js && node --check admin-app.js && node --check firebase-service.js && node --check legacy-products-data.js",
+    "lint": "node --check server.js && node --check app-main.js && node --check admin-app.js && node --check firebase-service.js && npx eslint firestore.rules"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.16.0"
+  }
+}

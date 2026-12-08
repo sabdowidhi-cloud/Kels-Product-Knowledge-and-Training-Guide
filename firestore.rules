@@ -1,0 +1,187 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sabdowidhi@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidColorItem(item) {
+      return item is map &&
+        item.keys().hasAll(['name', 'hex', 'sku']) &&
+        item.keys().hasOnly(['name', 'hex', 'sku']) &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 60 &&
+        item.hex is string && item.hex.size() >= 1 && item.hex.size() <= 20 &&
+        item.sku is string && item.sku.size() >= 1 && item.sku.size() <= 40;
+    }
+
+    function isValidUpsellItem(item) {
+      return item is map &&
+        item.keys().hasAll(['targetId', 'reason', 'script']) &&
+        item.keys().hasOnly(['targetId', 'reason', 'script']) &&
+        item.targetId is string && item.targetId.size() >= 1 && item.targetId.size() <= 128 &&
+        item.reason is string && item.reason.size() >= 1 && item.reason.size() <= 400 &&
+        item.script is string && item.script.size() >= 1 && item.script.size() <= 400;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'sku', 'name', 'section', 'category', 'badge', 'brand',
+          'priceOrig', 'priceNow', 'discount', 'img', 'colorLabel',
+          'colors', 'tags', 'desc', 'specs', 'advantages', 'salesPitch',
+          'upsell', 'crossIds', 'isActive', 'sortOrder',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'sku', 'name', 'section', 'category', 'badge', 'brand',
+          'priceOrig', 'priceNow', 'discount', 'img', 'colorLabel',
+          'colors', 'tags', 'desc', 'specs', 'advantages', 'salesPitch',
+          'upsell', 'crossIds', 'isActive', 'sortOrder',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 30 &&
+        data.section in ['pijat', 'rumah', 'oven', 'rice', 'minuman', 'blender'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 60 &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        (data.priceOrig is int || data.priceOrig is float) && data.priceOrig > 0 && data.priceOrig <= 1000000000 &&
+        (data.priceNow is int || data.priceNow is float) && data.priceNow > 0 && data.priceNow <= 1000000000 &&
+        (data.discount is int || data.discount is float) && data.discount >= 0 && data.discount <= 100 &&
+        data.img is string && data.img.size() <= 500 &&
+        data.colorLabel is string && data.colorLabel.size() >= 1 && data.colorLabel.size() <= 60 &&
+        data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 15 &&
+        isValidColorItem(data.colors[0]) &&
+        data.tags is list && data.tags.size() <= 10 &&
+        (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 60)) &&
+        data.desc is string && data.desc.size() >= 1 && data.desc.size() <= 1000 &&
+        data.specs is map && data.specs.keys().size() <= 20 &&
+        data.advantages is list && data.advantages.size() <= 15 &&
+        (data.advantages.size() == 0 || (data.advantages[0] is string && data.advantages[0].size() <= 300)) &&
+        data.salesPitch is string && data.salesPitch.size() <= 600 &&
+        data.upsell is list && data.upsell.size() <= 10 &&
+        (data.upsell.size() == 0 || isValidUpsellItem(data.upsell[0])) &&
+        data.crossIds is list && data.crossIds.size() <= 10 &&
+        (data.crossIds.size() == 0 || (data.crossIds[0] is string && data.crossIds[0].size() <= 128)) &&
+        data.isActive is bool &&
+        (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdmin(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'createdBy']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'createdBy']) &&
+        data.uid is string && data.uid == adminUid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role is string && data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdBy == request.auth.uid;
+    }
+
+    function isValidCatalogMeta(data) {
+      return data.keys().hasAll(['status', 'totalProducts', 'verifiedBy', 'verifiedAt']) &&
+        data.keys().hasOnly(['status', 'totalProducts', 'verifiedBy', 'verifiedAt']) &&
+        data.status is string && data.status in ['pending', 'verified'] &&
+        data.totalProducts is int && data.totalProducts >= 0 && data.totalProducts <= 10000 &&
+        data.verifiedBy is string && data.verifiedBy.size() >= 1 && data.verifiedBy.size() <= 128 &&
+        data.verifiedBy == request.auth.uid &&
+        data.verifiedAt is timestamp;
+    }
+
+    // Products Catalog
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt', 'updatedBy']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sku', 'name', 'section', 'category', 'badge', 'brand',
+            'priceOrig', 'priceNow', 'discount', 'img', 'colorLabel',
+            'colors', 'tags', 'desc', 'specs', 'advantages', 'salesPitch',
+            'upsell', 'crossIds', 'isActive', 'sortOrder', 'updatedAt', 'updatedBy'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(productId) && isAdmin();
+    }
+
+    // Authorized Admins (PII Isolated)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdmin(incoming(), adminUid) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(adminUid) && isAdmin() && request.auth.uid != adminUid;
+    }
+
+    // Migration & Catalog Metadata (Admin Only)
+    match /catalog_meta/{docId} {
+      allow get: if isVerifiedUser() && isValidId(docId) && isAdmin();
+      allow list: if isVerifiedUser() && existing().totalProducts >= 0 && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidCatalogMeta(incoming()) &&
+        incoming().verifiedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidCatalogMeta(incoming()) &&
+        incoming().verifiedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'totalProducts', 'verifiedBy', 'verifiedAt']);
+      allow delete: if false;
+    }
+  }
+}

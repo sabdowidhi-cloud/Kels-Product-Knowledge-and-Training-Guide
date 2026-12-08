@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Code Floor Sales — KELS Product Knowledge | Informa Alam Sutera</title>
+  <meta name="description" content="Generator dan poster cetak QR Code KELS Product Knowledge untuk discan tim sales di area floor Informa Electronics Alam Sutera." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF8F4;
+      --bg-soft: #F1ECE2;
+      --surface: #FFFFFF;
+      --navy: #112233;
+      --navy-muted: #24384D;
+      --gold: #A67930;
+      --gold-soft: #F7EFE0;
+      --green: #16A34A;
+      --green-dark: #15803D;
+      --text-main: #182635;
+      --text-muted: #5C6873;
+      --border: #E5E0D5;
+      --border-strong: #D4CDC0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    a { text-decoration: none; color: inherit; }
+    button, input, select { font-family: inherit; }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--navy); }
+    .brand-sub { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--gold); text-transform: uppercase; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .panel-title { font-size: 20px; color: var(--navy); margin-bottom: 6px; }
+    .panel-sub { font-size: 13.5px; color: var(--text-muted); margin-bottom: 18px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field-label { font-size: 12px; font-weight: 700; color: var(--navy); }
+    .input, .select {
+      border: 1px solid var(--border-strong);
+      background: #FCFBF8;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--navy); background: #FFFFFF; }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-cream);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .preset-btn:hover { border-color: var(--navy); }
+    .preset-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    .preset-btn strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .preset-btn span { font-size: 11.5px; opacity: 0.8; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--navy); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--navy-muted); }
+    .btn-green { background: var(--green); color: #FFFFFF; }
+    .btn-green:hover { background: var(--green-dark); }
+    .btn-outline { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
+    .btn-outline:hover { border-color: var(--navy); background: var(--bg-cream); }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* PRINTABLE POSTER CARD */
+    .poster-wrap {
+      display: flex;
+      justify-content: center;
+    }
+    .poster-card {
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(17, 34, 51, 0.08);
+    }
+    .poster-head {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 24px 24px 20px;
+    }
+    .poster-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      color: #F4D18E;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 7px;
+      margin-bottom: 10px;
+    }
+    .poster-title {
+      font-size: 23px;
+      line-height: 1.2;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+    .poster-sub {
+      font-size: 13px;
+      color: #CBD5E1;
+    }
+    .poster-body {
+      padding: 26px 24px 24px;
+    }
+    .qr-frame {
+      width: 260px;
+      height: 260px;
+      margin: 0 auto 16px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .poster-target-label {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .poster-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-bottom: 14px;
+    }
+    .poster-step {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    .poster-step strong {
+      display: block;
+      color: var(--navy);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .poster-url {
+      background: var(--bg-cream);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 920px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .preset-grid, .action-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #FFFFFF; }
+      .topbar, .controls-col, .toast { display: none !important; }
+      .container {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+      }
+      .poster-wrap {
+        min-height: 92vh;
+        align-items: center;
+      }
+      .poster-card {
+        box-shadow: none;
+        border: 2px solid #112233;
+        max-width: 480px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand-title">QR Code Floor KELS</div>
+      <div class="brand-sub">INFORMA ELECTRONICS ALAM SUTERA</div>
+    </div>
+    <div class="top-actions">
+      <a href="/" class="btn btn-outline">Katalog Publik</a>
+      <a href="/admin" class="btn btn-primary">Admin Dashboard</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel controls-col">
+      <h1 class="panel-title">Generate QR Code untuk Sales di Floor</h1>
+      <p class="panel-sub">Pilih tujuan halaman yang akan terbuka saat tim sales memindai QR Code dengan kamera HP di area floor.</p>
+
+      <div class="field-label" style="margin-bottom:8px;">Pilih Tujuan QR Cepat</div>
+      <div class="preset-grid" id="presetGrid">
+        <button type="button" class="preset-btn active" data-mode="shared">
+          <strong>Link Shared App (Rekomendasi)</strong>
+          <span>Katalog Lengkap &amp; Training</span>
+        </button>
+        <button type="button" class="preset-btn" data-mode="origin">
+          <strong>Domain Preview Saat Ini</strong>
+          <span>Sesuai browser saat ini</span>
+        </button>
+        <button type="button" class="preset-btn" data-mode="category">
+          <strong>Per Kategori KELS</strong>
+          <span>Langsung ke section pilihan</span>
+        </button>
+        <button type="button" class="preset-btn" data-mode="product">
+          <strong>Per Produk Spesifik (SKU)</strong>
+          <span>Buka Detail, FAB &amp; Upsell</span>
+        </button>
+      </div>
+
+      <div class="field" id="categorySelectWrap" style="display:none;">
+        <label class="field-label" for="qrCategorySelect">Pilih Kategori KELS</label>
+        <select class="select" id="qrCategorySelect"></select>
+      </div>
+
+      <div id="productSelectWrap" style="display:none;">
+        <div class="field">
+          <label class="field-label" for="qrProductSearch">Cari Produk / SKU</label>
+          <input type="search" class="input" id="qrProductSearch" placeholder="Ketik SKU atau nama produk..." />
+        </div>
+        <div class="field">
+          <label class="field-label" for="qrProductSelect">Pilih Produk Display</label>
+          <select class="select" id="qrProductSelect"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="qrTargetUrl">URL Tujuan QR (Bisa diedit manual)</label>
+        <input type="url" class="input mono" id="qrTargetUrl" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="posterTitleInput">Judul Poster QR</label>
+        <input type="text" class="input" id="posterTitleInput" value="Scan Katalog &amp; Skrip Jualan KELS" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="posterSubInput">Subjudul / Lokasi Display</label>
+        <input type="text" class="input" id="posterSubInput" value="Informa Electronics Alam Sutera &bull; Panduan Sales Floor" />
+      </div>
+
+      <div class="action-grid">
+        <button type="button" class="btn btn-green" id="printPosterBtn">Cetak Poster Floor (A4 / A5)</button>
+        <button type="button" class="btn btn-primary" id="downloadPosterPngBtn">Unduh Poster PNG (Siap Print)</button>
+        <button type="button" class="btn btn-outline" id="downloadQrPngBtn">Unduh QR Polos (PNG HD)</button>
+        <button type="button" class="btn btn-outline" id="downloadQrSvgBtn">Unduh QR Vektor (SVG)</button>
+        <button type="button" class="btn btn-outline" id="copyUrlBtn" style="grid-column: 1 / -1;">Salin Link Tujuan QR</button>
+      </div>
+    </section>
+
+    <section class="poster-wrap">
+      <div class="poster-card" id="posterPreview">
+        <div class="poster-head">
+          <span class="poster-tag">KELS PRODUCT KNOWLEDGE</span>
+          <h2 class="poster-title" id="posterTitleOut">Scan Katalog &amp; Skrip Jualan KELS</h2>
+          <p class="poster-sub" id="posterSubOut">Informa Electronics Alam Sutera &bull; Panduan Sales Floor</p>
+        </div>
+        <div class="poster-body">
+          <div class="poster-target-label" id="posterTargetBadge">Katalog Lengkap KELS (Semua Kategori)</div>
+          <div class="qr-frame">
+            <img id="qrPreviewImg" alt="QR Code KELS Product Knowledge" />
+          </div>
+          <div class="poster-steps">
+            <div class="poster-step"><strong>1. Buka Kamera</strong>Gunakan kamera HP / Google Lens</div>
+            <div class="poster-step"><strong>2. Scan QR</strong>Arahkan ke kode QR di atas</div>
+            <div class="poster-step"><strong>3. Cek FAB &amp; Upsell</strong>Siap jelaskan ke customer</div>
+          </div>
+          <div class="poster-url mono" id="posterUrlOut"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="qrToast"></div>
+
+  <script type="module">
+    import { SECTIONS } from './legacy-products-data.js';
+    import { subscribeCatalogProducts } from './firebase-service.js';
+
+    const SHARED_APP_URL = 'https://ais-pre-q6g3pss7iamnvain3gsras-680453135437.asia-northeast1.run.app';
+    let currentMode = 'shared';
+    let activeProducts = [];
+
+    const toastEl = document.getElementById('qrToast');
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 3000);
+    }
+
+    const catSelect = document.getElementById('qrCategorySelect');
+    catSelect.innerHTML = SECTIONS.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
+
+    const prodSelect = document.getElementById('qrProductSelect');
+    const prodSearch = document.getElementById('qrProductSearch');
+    const urlInput = document.getElementById('qrTargetUrl');
+    const titleInput = document.getElementById('posterTitleInput');
+    const subInput = document.getElementById('posterSubInput');
+
+    function getBaseUrl() {
+      return currentMode === 'origin' ? window.location.origin : SHARED_APP_URL;
+    }
+
+    function computeTargetAndBadge() {
+      const base = SHARED_APP_URL;
+      if (currentMode === 'shared') {
+        return { url: SHARED_APP_URL, badge: 'Katalog Lengkap KELS (Shared App)' };
+      }
+      if (currentMode === 'origin') {
+        return { url: window.location.origin, badge: 'Katalog Lengkap KELS (Preview Aktif)' };
+      }
+      if (currentMode === 'category') {
+        const secId = catSelect.value || 'pijat';
+        const sec = SECTIONS.find((s) => s.id === secId);
+        return {
+          url: `${base}/?cat=${encodeURIComponent(secId)}#katalog`,
+          badge: `Kategori: ${sec ? sec.label : secId}`,
+        };
+      }
+      if (currentMode === 'product') {
+        const sku = prodSelect.value;
+        const found = activeProducts.find((p) => p.sku === sku);
+        if (found) {
+          return {
+            url: `${base}/?sku=${encodeURIComponent(found.sku)}`,
+            badge: `SKU ${found.sku} — ${found.name}`,
+          };
+        }
+        return { url: base, badge: 'Pilih Produk Display' };
+      }
+      return { url: SHARED_APP_URL, badge: 'Katalog Lengkap KELS' };
+    }
+
+    function updatePosterFromUrl(url, badgeText) {
+      const cleanUrl = (url || '').trim() || SHARED_APP_URL;
+      document.getElementById('qrPreviewImg').src = `/api/qr.svg?url=${encodeURIComponent(cleanUrl)}`;
+      document.getElementById('posterUrlOut').textContent = cleanUrl;
+      document.getElementById('posterTitleOut').textContent = titleInput.value.trim() || 'Scan Katalog & Skrip Jualan KELS';
+      document.getElementById('posterSubOut').textContent = subInput.value.trim() || 'Informa Electronics Alam Sutera';
+      if (badgeText) {
+        document.getElementById('posterTargetBadge').textContent = badgeText;
+      }
+    }
+
+    function applyPresetChange() {
+      document.getElementById('categorySelectWrap').style.display = currentMode === 'category' ? 'block' : 'none';
+      document.getElementById('productSelectWrap').style.display = currentMode === 'product' ? 'block' : 'none';
+      const { url, badge } = computeTargetAndBadge();
+      urlInput.value = url;
+      updatePosterFromUrl(url, badge);
+    }
+
+    function renderProductDropdown() {
+      const q = (prodSearch.value || '').trim().toLowerCase();
+      const filtered = activeProducts.filter((p) => {
+        if (!q) return true;
+        return `${p.sku} ${p.name} ${p.category}`.toLowerCase().includes(q);
+      });
+      prodSelect.innerHTML = filtered.length
+        ? filtered
+            .map((p) => `<option value="${p.sku}">[${p.sku}] ${p.name}</option>`)
+            .join('')
+        : `<option value="">Tidak ada produk cocok</option>`;
+      if (currentMode === 'product') applyPresetChange();
+    }
+
+    document.querySelectorAll('#presetGrid .preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetGrid .preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.getAttribute('data-mode') || 'shared';
+        applyPresetChange();
+      });
+    });
+
+    catSelect.addEventListener('change', applyPresetChange);
+    prodSearch.addEventListener('input', renderProductDropdown);
+    prodSelect.addEventListener('change', applyPresetChange);
+    urlInput.addEventListener('input', () => updatePosterFromUrl(urlInput.value, 'Link Kustom QR Floor'));
+    titleInput.addEventListener('input', () => updatePosterFromUrl(urlInput.value));
+    subInput.addEventListener('input', () => updatePosterFromUrl(urlInput.value));
+
+    document.getElementById('printPosterBtn').addEventListener('click', () => window.print());
+    document.getElementById('downloadQrPngBtn').addEventListener('click', () => {
+      const target = urlInput.value.trim() || SHARED_APP_URL;
+      const a = document.createElement('a');
+      a.href = `/api/qr.png?download=1&w=1024&url=${encodeURIComponent(target)}`;
+      a.download = 'qr-kels-floor.png';
+      a.click();
+    });
+    document.getElementById('downloadQrSvgBtn').addEventListener('click', () => {
+      const target = urlInput.value.trim() || SHARED_APP_URL;
+      const a = document.createElement('a');
+      a.href = `/api/qr.svg?download=1&url=${encodeURIComponent(target)}`;
+      a.download = 'qr-kels-floor.svg';
+      a.click();
+    });
+
+    document.getElementById('downloadPosterPngBtn').addEventListener('click', async () => {
+      const target = urlInput.value.trim() || SHARED_APP_URL;
+      const title = document.getElementById('posterTitleOut').textContent;
+      const sub = document.getElementById('posterSubOut').textContent;
+      const badge = document.getElementById('posterTargetBadge').textContent;
+
+      const qrImg = new Image();
+      qrImg.crossOrigin = 'anonymous';
+      qrImg.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1000;
+        canvas.height = 1320;
+        const ctx = canvas.getContext('2d');
+
+        // Background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Navy Header
+        ctx.fillStyle = '#112233';
+        ctx.fillRect(0, 0, canvas.width, 290);
+
+        // Gold pill
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillRect(310, 48, 380, 42);
+        ctx.fillStyle = '#F4D18E';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('KELS PRODUCT KNOWLEDGE', 500, 76);
+
+        // Header Title
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 40px Georgia, serif';
+        ctx.fillText(title.slice(0, 42), 500, 154);
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '24px sans-serif';
+        ctx.fillText(sub.slice(0, 62), 500, 210);
+
+        // Target Badge
+        ctx.fillStyle = '#F7EFE0';
+        ctx.fillRect(140, 336, 720, 48);
+        ctx.fillStyle = '#A67930';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText(badge.slice(0, 56), 500, 368);
+
+        // QR Border & Image
+        ctx.strokeStyle = '#E5E0D5';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(210, 420, 580, 580);
+        ctx.drawImage(qrImg, 230, 440, 540, 540);
+
+        // Instructions
+        ctx.fillStyle = '#112233';
+        ctx.font = 'bold 25px sans-serif';
+        ctx.fillText('1. Buka Kamera HP   •   2. Scan QR   •   3. Cek FAB & Upsell', 500, 1080);
+
+        // URL Box
+        ctx.fillStyle = '#FAF8F4';
+        ctx.fillRect(90, 1130, 820, 80);
+        ctx.strokeRect(90, 1130, 820, 80);
+        ctx.fillStyle = '#5C6873';
+        ctx.font = '20px monospace';
+        ctx.fillText(target.slice(0, 68), 500, 1178);
+
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const objUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = objUrl;
+          a.download = 'poster-qr-kels-floor.png';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+          showToast('Poster QR PNG siap cetak berhasil diunduh.');
+        }, 'image/png');
+      };
+      qrImg.src = `/api/qr.png?w=1024&url=${encodeURIComponent(target)}`;
+    });
+
+    document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+      const target = urlInput.value.trim() || SHARED_APP_URL;
+      try {
+        await navigator.clipboard.writeText(target);
+        showToast('Link tujuan QR berhasil disalin.');
+      } catch {
+        showToast('Salin link dari kolom URL di atas.');
+      }
+    });
+
+    // Initial render
+    applyPresetChange();
+
+    // Load active products from Firestore for SKU QR dropdown
+    subscribeCatalogProducts({
+      isAdminUser: false,
+      onData: (items) => {
+        activeProducts = items.filter((p) => p.isActive !== false);
+        renderProductDropdown();
+      },
+      onError: (err) => console.error(err),
+    });
+  </script>
+</body>
+</html>
