@@ -291,25 +291,25 @@
       <div class="brand-sub">INFORMA ELECTRONICS ALAM SUTERA</div>
     </div>
     <div class="top-actions">
-      <a href="/" class="btn btn-outline">Katalog Publik</a>
-      <a href="/admin" class="btn btn-primary">Admin Dashboard</a>
+      <a href="./index.html" class="btn btn-outline">Katalog Publik</a>
+      <a href="./admin.html" class="btn btn-primary">Admin Dashboard</a>
     </div>
   </header>
 
   <main class="container">
     <section class="panel controls-col">
       <h1 class="panel-title">Generate QR Code untuk Sales di Floor</h1>
-      <p class="panel-sub">Pilih tujuan halaman yang akan terbuka saat tim sales memindai QR Code dengan kamera HP di area floor.</p>
+      <p class="panel-sub">Pilih tujuan halaman yang akan terbuka saat tim sales memindai QR Code dengan kamera HP di area floor. QR diproses langsung di browser tanpa server backend.</p>
 
       <div class="field-label" style="margin-bottom:8px;">Pilih Tujuan QR Cepat</div>
       <div class="preset-grid" id="presetGrid">
-        <button type="button" class="preset-btn active" data-mode="shared">
-          <strong>Link Shared App (Rekomendasi)</strong>
-          <span>Katalog Lengkap &amp; Training</span>
+        <button type="button" class="preset-btn active" data-mode="site">
+          <strong>URL Website Aktif (Otomatis)</strong>
+          <span>Sesuai alamat halaman ini</span>
         </button>
-        <button type="button" class="preset-btn" data-mode="origin">
-          <strong>Domain Preview Saat Ini</strong>
-          <span>Sesuai browser saat ini</span>
+        <button type="button" class="preset-btn" data-mode="ghpages">
+          <strong>URL GitHub Pages Repo</strong>
+          <span>/Kels-Product-Knowledge-and-Training-Guide</span>
         </button>
         <button type="button" class="preset-btn" data-mode="category">
           <strong>Per Kategori KELS</strong>
@@ -387,11 +387,13 @@
   <div class="toast" id="qrToast"></div>
 
   <script type="module">
+    import QRCode from './vendor/qrcode.esm.js';
     import { SECTIONS } from './legacy-products-data.js';
     import { subscribeCatalogProducts } from './firebase-service.js';
 
-    const SHARED_APP_URL = 'https://ais-pre-q6g3pss7iamnvain3gsras-680453135437.asia-northeast1.run.app';
-    let currentMode = 'shared';
+    const CURRENT_SITE_URL = new URL('./', window.location.href).href.replace(/\/$/, '');
+    const GITHUB_PAGES_URL = 'https://sabdowidhi-cloud.github.io/Kels-Product-Knowledge-and-Training-Guide';
+    let currentMode = 'site';
     let activeProducts = [];
 
     const toastEl = document.getElementById('qrToast');
@@ -412,16 +414,16 @@
     const subInput = document.getElementById('posterSubInput');
 
     function getBaseUrl() {
-      return currentMode === 'origin' ? window.location.origin : SHARED_APP_URL;
+      return currentMode === 'ghpages' ? GITHUB_PAGES_URL : CURRENT_SITE_URL;
     }
 
     function computeTargetAndBadge() {
-      const base = SHARED_APP_URL;
-      if (currentMode === 'shared') {
-        return { url: SHARED_APP_URL, badge: 'Katalog Lengkap KELS (Shared App)' };
+      const base = CURRENT_SITE_URL;
+      if (currentMode === 'site') {
+        return { url: `${CURRENT_SITE_URL}/`, badge: 'Katalog Lengkap KELS (Website Aktif)' };
       }
-      if (currentMode === 'origin') {
-        return { url: window.location.origin, badge: 'Katalog Lengkap KELS (Preview Aktif)' };
+      if (currentMode === 'ghpages') {
+        return { url: `${GITHUB_PAGES_URL}/`, badge: 'Katalog Lengkap KELS (GitHub Pages)' };
       }
       if (currentMode === 'category') {
         const secId = catSelect.value || 'pijat';
@@ -440,14 +442,28 @@
             badge: `SKU ${found.sku} — ${found.name}`,
           };
         }
-        return { url: base, badge: 'Pilih Produk Display' };
+        return { url: `${base}/`, badge: 'Pilih Produk Display' };
       }
-      return { url: SHARED_APP_URL, badge: 'Katalog Lengkap KELS' };
+      return { url: `${CURRENT_SITE_URL}/`, badge: 'Katalog Lengkap KELS' };
+    }
+
+    async function renderQrPreviewSvg(targetUrl) {
+      try {
+        const svg = await QRCode.toString(targetUrl, {
+          type: 'svg',
+          errorCorrectionLevel: 'M',
+          margin: 2,
+          color: { dark: '#112233', light: '#FFFFFF' },
+        });
+        document.getElementById('qrPreviewImg').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      } catch (err) {
+        console.error('QR generation failed:', err);
+      }
     }
 
     function updatePosterFromUrl(url, badgeText) {
-      const cleanUrl = (url || '').trim() || SHARED_APP_URL;
-      document.getElementById('qrPreviewImg').src = `/api/qr.svg?url=${encodeURIComponent(cleanUrl)}`;
+      const cleanUrl = (url || '').trim() || `${CURRENT_SITE_URL}/`;
+      renderQrPreviewSvg(cleanUrl);
       document.getElementById('posterUrlOut').textContent = cleanUrl;
       document.getElementById('posterTitleOut').textContent = titleInput.value.trim() || 'Scan Katalog & Skrip Jualan KELS';
       document.getElementById('posterSubOut').textContent = subInput.value.trim() || 'Informa Electronics Alam Sutera';
@@ -482,7 +498,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('#presetGrid .preset-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        currentMode = btn.getAttribute('data-mode') || 'shared';
+        currentMode = btn.getAttribute('data-mode') || 'site';
         applyPresetChange();
       });
     });
@@ -495,102 +511,130 @@
     subInput.addEventListener('input', () => updatePosterFromUrl(urlInput.value));
 
     document.getElementById('printPosterBtn').addEventListener('click', () => window.print());
-    document.getElementById('downloadQrPngBtn').addEventListener('click', () => {
-      const target = urlInput.value.trim() || SHARED_APP_URL;
-      const a = document.createElement('a');
-      a.href = `/api/qr.png?download=1&w=1024&url=${encodeURIComponent(target)}`;
-      a.download = 'qr-kels-floor.png';
-      a.click();
+
+    document.getElementById('downloadQrPngBtn').addEventListener('click', async () => {
+      const target = urlInput.value.trim() || `${CURRENT_SITE_URL}/`;
+      try {
+        const dataUrl = await QRCode.toDataURL(target, {
+          width: 1024,
+          errorCorrectionLevel: 'M',
+          margin: 2,
+          color: { dark: '#112233', light: '#FFFFFF' },
+        });
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'qr-kels-floor.png';
+        a.click();
+        showToast('QR Code PNG (1024px) berhasil diunduh.');
+      } catch (err) {
+        showToast(`Gagal mengunduh PNG: ${err.message || err}`);
+      }
     });
-    document.getElementById('downloadQrSvgBtn').addEventListener('click', () => {
-      const target = urlInput.value.trim() || SHARED_APP_URL;
-      const a = document.createElement('a');
-      a.href = `/api/qr.svg?download=1&url=${encodeURIComponent(target)}`;
-      a.download = 'qr-kels-floor.svg';
-      a.click();
+
+    document.getElementById('downloadQrSvgBtn').addEventListener('click', async () => {
+      const target = urlInput.value.trim() || `${CURRENT_SITE_URL}/`;
+      try {
+        const svg = await QRCode.toString(target, {
+          type: 'svg',
+          errorCorrectionLevel: 'M',
+          margin: 2,
+          color: { dark: '#112233', light: '#FFFFFF' },
+        });
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = 'qr-kels-floor.svg';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+        showToast('QR Code SVG berhasil diunduh.');
+      } catch (err) {
+        showToast(`Gagal mengunduh SVG: ${err.message || err}`);
+      }
     });
 
     document.getElementById('downloadPosterPngBtn').addEventListener('click', async () => {
-      const target = urlInput.value.trim() || SHARED_APP_URL;
+      const target = urlInput.value.trim() || `${CURRENT_SITE_URL}/`;
       const title = document.getElementById('posterTitleOut').textContent;
       const sub = document.getElementById('posterSubOut').textContent;
       const badge = document.getElementById('posterTargetBadge').textContent;
 
-      const qrImg = new Image();
-      qrImg.crossOrigin = 'anonymous';
-      qrImg.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1000;
-        canvas.height = 1320;
-        const ctx = canvas.getContext('2d');
+      try {
+        const qrDataUrl = await QRCode.toDataURL(target, {
+          width: 1024,
+          errorCorrectionLevel: 'M',
+          margin: 2,
+          color: { dark: '#112233', light: '#FFFFFF' },
+        });
+        const qrImg = new Image();
+        qrImg.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1000;
+          canvas.height = 1320;
+          const ctx = canvas.getContext('2d');
 
-        // Background
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Navy Header
-        ctx.fillStyle = '#112233';
-        ctx.fillRect(0, 0, canvas.width, 290);
+          ctx.fillStyle = '#112233';
+          ctx.fillRect(0, 0, canvas.width, 290);
 
-        // Gold pill
-        ctx.fillStyle = 'rgba(255,255,255,0.14)';
-        ctx.fillRect(310, 48, 380, 42);
-        ctx.fillStyle = '#F4D18E';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('KELS PRODUCT KNOWLEDGE', 500, 76);
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          ctx.fillRect(310, 48, 380, 42);
+          ctx.fillStyle = '#F4D18E';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('KELS PRODUCT KNOWLEDGE', 500, 76);
 
-        // Header Title
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 40px Georgia, serif';
-        ctx.fillText(title.slice(0, 42), 500, 154);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 40px Georgia, serif';
+          ctx.fillText(title.slice(0, 42), 500, 154);
 
-        ctx.fillStyle = '#CBD5E1';
-        ctx.font = '24px sans-serif';
-        ctx.fillText(sub.slice(0, 62), 500, 210);
+          ctx.fillStyle = '#CBD5E1';
+          ctx.font = '24px sans-serif';
+          ctx.fillText(sub.slice(0, 62), 500, 210);
 
-        // Target Badge
-        ctx.fillStyle = '#F7EFE0';
-        ctx.fillRect(140, 336, 720, 48);
-        ctx.fillStyle = '#A67930';
-        ctx.font = 'bold 22px sans-serif';
-        ctx.fillText(badge.slice(0, 56), 500, 368);
+          ctx.fillStyle = '#F7EFE0';
+          ctx.fillRect(140, 336, 720, 48);
+          ctx.fillStyle = '#A67930';
+          ctx.font = 'bold 22px sans-serif';
+          ctx.fillText(badge.slice(0, 56), 500, 368);
 
-        // QR Border & Image
-        ctx.strokeStyle = '#E5E0D5';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(210, 420, 580, 580);
-        ctx.drawImage(qrImg, 230, 440, 540, 540);
+          ctx.strokeStyle = '#E5E0D5';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(210, 420, 580, 580);
+          ctx.drawImage(qrImg, 230, 440, 540, 540);
 
-        // Instructions
-        ctx.fillStyle = '#112233';
-        ctx.font = 'bold 25px sans-serif';
-        ctx.fillText('1. Buka Kamera HP   •   2. Scan QR   •   3. Cek FAB & Upsell', 500, 1080);
+          ctx.fillStyle = '#112233';
+          ctx.font = 'bold 25px sans-serif';
+          ctx.fillText('1. Buka Kamera HP   •   2. Scan QR   •   3. Cek FAB & Upsell', 500, 1080);
 
-        // URL Box
-        ctx.fillStyle = '#FAF8F4';
-        ctx.fillRect(90, 1130, 820, 80);
-        ctx.strokeRect(90, 1130, 820, 80);
-        ctx.fillStyle = '#5C6873';
-        ctx.font = '20px monospace';
-        ctx.fillText(target.slice(0, 68), 500, 1178);
+          ctx.fillStyle = '#FAF8F4';
+          ctx.fillRect(90, 1130, 820, 80);
+          ctx.strokeRect(90, 1130, 820, 80);
+          ctx.fillStyle = '#5C6873';
+          ctx.font = '20px monospace';
+          ctx.fillText(target.slice(0, 68), 500, 1178);
 
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          const objUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = objUrl;
-          a.download = 'poster-qr-kels-floor.png';
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
-          showToast('Poster QR PNG siap cetak berhasil diunduh.');
-        }, 'image/png');
-      };
-      qrImg.src = `/api/qr.png?w=1024&url=${encodeURIComponent(target)}`;
+          canvas.toBlob((blob) => {
+            if (!blob) return;
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = 'poster-qr-kels-floor.png';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+            showToast('Poster QR PNG siap cetak berhasil diunduh.');
+          }, 'image/png');
+        };
+        qrImg.src = qrDataUrl;
+      } catch (err) {
+        showToast(`Gagal membuat poster PNG: ${err.message || err}`);
+      }
     });
 
     document.getElementById('copyUrlBtn').addEventListener('click', async () => {
-      const target = urlInput.value.trim() || SHARED_APP_URL;
+      const target = urlInput.value.trim() || `${CURRENT_SITE_URL}/`;
       try {
         await navigator.clipboard.writeText(target);
         showToast('Link tujuan QR berhasil disalin.');
@@ -599,10 +643,8 @@
       }
     });
 
-    // Initial render
     applyPresetChange();
 
-    // Load active products from Firestore for SKU QR dropdown
     subscribeCatalogProducts({
       isAdminUser: false,
       onData: (items) => {

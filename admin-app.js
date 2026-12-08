@@ -1,3 +1,4 @@
+import QRCode from './vendor/qrcode.esm.js';
 import { SECTIONS, LEGACY_RAW_PRODUCTS } from './legacy-products-data.js';
 import {
   BOOTSTRAPPED_ADMIN_EMAIL,
@@ -333,10 +334,10 @@ function renderAuthGate() {
         <div class="gate-card">
           <span class="gate-brand">INFORMA ELECTRONICS ALAM SUTERA</span>
           <h1 class="gate-title">Login Administrator KELS</h1>
-          <p class="gate-desc">Halaman <strong>/admin</strong> hanya dapat diakses oleh administrator terotorisasi. Pengunjung katalog publik hanya memiliki akses baca di halaman utama.</p>
+          <p class="gate-desc">Halaman <strong>admin.html</strong> hanya dapat diakses oleh administrator terotorisasi. Pengunjung katalog publik hanya memiliki akses baca di halaman utama.</p>
           <div class="gate-actions">
             <button type="button" class="btn btn-primary" id="gateLoginBtn">Masuk dengan Akun Google</button>
-            <a href="/" class="btn btn-outline">Kembali ke Katalog Publik</a>
+            <a href="./index.html" class="btn btn-outline">Kembali ke Katalog Publik</a>
           </div>
         </div>
       </div>`;
@@ -357,7 +358,7 @@ function renderAuthGate() {
           </p>
           <div class="gate-actions">
             <button type="button" class="btn btn-danger" id="gateLogoutBtn">Keluar &amp; Ganti Akun</button>
-            <a href="/" class="btn btn-outline">Kembali ke Katalog Publik</a>
+            <a href="./index.html" class="btn btn-outline">Kembali ke Katalog Publik</a>
           </div>
         </div>
       </div>`;
@@ -439,7 +440,7 @@ function renderShell() {
         </nav>
 
         <div class="sidebar-foot">
-          <a href="/" class="sidebar-catalog-link">Buka Katalog Publik &#8599;</a>
+          <a href="./index.html" class="sidebar-catalog-link">Buka Katalog Publik &#8599;</a>
         </div>
       </aside>
 
@@ -453,7 +454,7 @@ function renderShell() {
             </div>
           </div>
           <div class="topbar-right">
-            <a href="/" class="btn btn-outline btn-sm">Lihat Katalog &#8599;</a>
+            <a href="./index.html" class="btn btn-outline btn-sm">Lihat Katalog &#8599;</a>
             <div class="admin-user-chip">
               <div class="admin-avatar">
                 ${currentUser.photoURL ? `<img src="${escapeHtml(currentUser.photoURL)}" alt="${escapeHtml(displayName)}" />` : escapeHtml(initials)}
@@ -577,7 +578,7 @@ function renderOverview(container) {
         <div>
           <strong>Sinkronisasi Aktif:</strong> Firestore menyimpan <strong>${stats.totalProducts} produk</strong> (${stats.activeCount} aktif &amp; tampil di katalog publik).
         </div>
-        <a href="/" class="btn btn-outline btn-sm">Lihat Katalog Publik &#8599;</a>
+        <a href="./index.html" class="btn btn-outline btn-sm">Lihat Katalog Publik &#8599;</a>
       </div>`;
 
   const catRows = SECTIONS.map((sec) => {
@@ -2279,8 +2280,9 @@ function renderMigrationSection(container) {
 }
 
 // ================= 6B. QR CODE FLOOR =================
-const SHARED_PUBLIC_URL = 'https://ais-pre-q6g3pss7iamnvain3gsras-680453135437.asia-northeast1.run.app';
-let qrMode = 'shared';
+const CURRENT_SITE_URL = new URL('./', window.location.href).href.replace(/\/$/, '');
+const GITHUB_PAGES_URL = 'https://sabdowidhi-cloud.github.io/Kels-Product-Knowledge-and-Training-Guide';
+let qrMode = 'site';
 let qrCatId = 'pijat';
 let qrProdSearch = '';
 let qrProdSku = '';
@@ -2292,12 +2294,13 @@ function renderQrFloorSection(container) {
   }
 
   const getTargetInfo = () => {
-    if (qrMode === 'origin') {
-      return { url: window.location.origin, label: 'Katalog Lengkap (Domain Saat Ini)' };
+    const base = CURRENT_SITE_URL;
+    if (qrMode === 'ghpages') {
+      return { url: `${GITHUB_PAGES_URL}/`, label: 'Katalog Lengkap (GitHub Pages)' };
     }
     if (qrMode === 'category') {
       return {
-        url: `${SHARED_PUBLIC_URL}/?cat=${encodeURIComponent(qrCatId)}#katalog`,
+        url: `${base}/?cat=${encodeURIComponent(qrCatId)}#katalog`,
         label: `Kategori: ${getSectionLabel(qrCatId)}`,
       };
     }
@@ -2305,12 +2308,12 @@ function renderQrFloorSection(container) {
       const found = activeProds.find((p) => p.sku === qrProdSku) || activeProds[0];
       if (found) {
         return {
-          url: `${SHARED_PUBLIC_URL}/?sku=${encodeURIComponent(found.sku)}`,
+          url: `${base}/?sku=${encodeURIComponent(found.sku)}`,
           label: `Produk SKU ${found.sku} — ${found.name}`,
         };
       }
     }
-    return { url: SHARED_PUBLIC_URL, label: 'Katalog Lengkap KELS (Shared App)' };
+    return { url: `${CURRENT_SITE_URL}/`, label: 'Katalog Lengkap KELS (Website Aktif)' };
   };
 
   const targetInfo = getTargetInfo();
@@ -2336,17 +2339,17 @@ function renderQrFloorSection(container) {
       <div class="card-header">
         <div>
           <h2 class="card-title">QR Code Floor untuk Sales</h2>
-          <p class="card-sub">Generate QR Code untuk ditempel di meja kasir, counter sales, atau unit display agar sales mudah scan dari HP.</p>
+          <p class="card-sub">Generate QR Code langsung di browser (tanpa server backend) untuk ditempel di area floor atau unit display.</p>
         </div>
-        <a href="/qr" target="_blank" rel="noopener" class="btn btn-green btn-sm">Buka Mode Cetak Poster (/qr) &#8599;</a>
+        <a href="./qr.html" target="_blank" rel="noopener" class="btn btn-green btn-sm">Buka Mode Cetak Poster (qr.html) &#8599;</a>
       </div>
 
       <div class="form-grid-2" style="align-items:start;">
         <div>
           <div class="field-label" style="margin-bottom:8px;">Pilih Tujuan Scan QR</div>
           <div class="filter-pills" id="admQrPills" style="margin-bottom:14px;">
-            <button type="button" class="pill-btn ${qrMode === 'shared' ? 'active' : ''}" data-qrm="shared">Katalog Utama (Shared App)</button>
-            <button type="button" class="pill-btn ${qrMode === 'origin' ? 'active' : ''}" data-qrm="origin">Domain Preview Ini</button>
+            <button type="button" class="pill-btn ${qrMode === 'site' ? 'active' : ''}" data-qrm="site">Website Aktif (Otomatis)</button>
+            <button type="button" class="pill-btn ${qrMode === 'ghpages' ? 'active' : ''}" data-qrm="ghpages">GitHub Pages Repo</button>
             <button type="button" class="pill-btn ${qrMode === 'category' ? 'active' : ''}" data-qrm="category">Per Kategori</button>
             <button type="button" class="pill-btn ${qrMode === 'product' ? 'active' : ''}" data-qrm="product">Per Produk (SKU)</button>
           </div>
@@ -2381,8 +2384,8 @@ function renderQrFloorSection(container) {
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a id="admQrDlPng" href="/api/qr.png?download=1&w=1024&url=${encodeURIComponent(targetInfo.url)}" download="qr-kels-floor.png" class="btn btn-primary btn-sm">Unduh QR PNG (HD)</a>
-            <a id="admQrDlSvg" href="/api/qr.svg?download=1&url=${encodeURIComponent(targetInfo.url)}" download="qr-kels-floor.svg" class="btn btn-outline btn-sm">Unduh QR SVG</a>
+            <button type="button" id="admQrDlPng" class="btn btn-primary btn-sm">Unduh QR PNG (HD)</button>
+            <button type="button" id="admQrDlSvg" class="btn btn-outline btn-sm">Unduh QR SVG</button>
             <button type="button" class="btn btn-outline btn-sm" id="admQrCopyBtn">Salin URL</button>
           </div>
         </div>
@@ -2390,30 +2393,43 @@ function renderQrFloorSection(container) {
         <div style="display:flex; flex-direction:column; align-items:center; padding:20px; border:1px solid var(--border); border-radius:14px; background:var(--bg-canvas); text-align:center;">
           <span class="badge badge-gold" id="admQrBadge" style="margin-bottom:12px;">${escapeHtml(targetInfo.label)}</span>
           <div style="width:240px; height:240px; padding:10px; background:#FFFFFF; border:1px solid var(--border); border-radius:14px; margin-bottom:12px;">
-            <img id="admQrImg" src="/api/qr.svg?url=${encodeURIComponent(targetInfo.url)}" alt="QR Code KELS Floor" style="width:100%; height:100%; display:block;" />
+            <img id="admQrImg" alt="QR Code KELS Floor" style="width:100%; height:100%; display:block;" />
           </div>
           <div class="mono" id="admQrUrlText" style="font-size:11px; color:var(--text-muted); word-break:break-all; max-width:340px;">${escapeHtml(targetInfo.url)}</div>
         </div>
       </div>
     </div>`;
 
-  const syncCustomUrl = (nextUrl, badgeText) => {
-    const clean = (nextUrl || '').trim() || SHARED_PUBLIC_URL;
+  const renderPreviewQr = async (urlVal) => {
     const img = document.getElementById('admQrImg');
+    if (!img) return;
+    try {
+      const svg = await QRCode.toString(urlVal, {
+        type: 'svg',
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        color: { dark: '#112233', light: '#FFFFFF' },
+      });
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    } catch (err) {
+      console.error('QR render error:', err);
+    }
+  };
+
+  const syncCustomUrl = (nextUrl, badgeText) => {
+    const clean = (nextUrl || '').trim() || `${CURRENT_SITE_URL}/`;
     const txt = document.getElementById('admQrUrlText');
-    const dlPng = document.getElementById('admQrDlPng');
-    const dlSvg = document.getElementById('admQrDlSvg');
     const b = document.getElementById('admQrBadge');
-    if (img) img.src = `/api/qr.svg?url=${encodeURIComponent(clean)}`;
+    renderPreviewQr(clean);
     if (txt) txt.textContent = clean;
-    if (dlPng) dlPng.href = `/api/qr.png?download=1&w=1024&url=${encodeURIComponent(clean)}`;
-    if (dlSvg) dlSvg.href = `/api/qr.svg?download=1&url=${encodeURIComponent(clean)}`;
     if (b && badgeText) b.textContent = badgeText;
   };
 
+  renderPreviewQr(targetInfo.url);
+
   document.querySelectorAll('#admQrPills .pill-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      qrMode = btn.getAttribute('data-qrm') || 'shared';
+      qrMode = btn.getAttribute('data-qrm') || 'site';
       renderQrFloorSection(container);
     });
   });
@@ -2434,7 +2450,7 @@ function renderQrFloorSection(container) {
       : `<option value="">Tidak ada produk cocok</option>`;
     if (list.length) {
       qrProdSku = list[0].sku;
-      const u = `${SHARED_PUBLIC_URL}/?sku=${encodeURIComponent(qrProdSku)}`;
+      const u = `${CURRENT_SITE_URL}/?sku=${encodeURIComponent(qrProdSku)}`;
       const inp = document.getElementById('admQrUrlInput');
       if (inp) inp.value = u;
       syncCustomUrl(u, `Produk SKU ${list[0].sku} — ${list[0].name}`);
@@ -2450,8 +2466,49 @@ function renderQrFloorSection(container) {
     syncCustomUrl(e.target.value, 'Link Kustom QR Floor');
   });
 
+  document.getElementById('admQrDlPng')?.addEventListener('click', async () => {
+    const clean = document.getElementById('admQrUrlInput')?.value.trim() || `${CURRENT_SITE_URL}/`;
+    try {
+      const dataUrl = await QRCode.toDataURL(clean, {
+        width: 1024,
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        color: { dark: '#112233', light: '#FFFFFF' },
+      });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'qr-kels-floor.png';
+      a.click();
+      showToast('QR Code PNG (1024px) berhasil diunduh.', 'success');
+    } catch (err) {
+      showToast(`Gagal membuat PNG: ${err.message || err}`, 'error');
+    }
+  });
+
+  document.getElementById('admQrDlSvg')?.addEventListener('click', async () => {
+    const clean = document.getElementById('admQrUrlInput')?.value.trim() || `${CURRENT_SITE_URL}/`;
+    try {
+      const svg = await QRCode.toString(clean, {
+        type: 'svg',
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        color: { dark: '#112233', light: '#FFFFFF' },
+      });
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = 'qr-kels-floor.svg';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+      showToast('QR Code SVG berhasil diunduh.', 'success');
+    } catch (err) {
+      showToast(`Gagal membuat SVG: ${err.message || err}`, 'error');
+    }
+  });
+
   document.getElementById('admQrCopyBtn')?.addEventListener('click', async () => {
-    const val = document.getElementById('admQrUrlInput')?.value.trim() || SHARED_PUBLIC_URL;
+    const val = document.getElementById('admQrUrlInput')?.value.trim() || `${CURRENT_SITE_URL}/`;
     try {
       await navigator.clipboard.writeText(val);
       showToast('URL tujuan QR berhasil disalin.', 'success');
@@ -2487,7 +2544,7 @@ function renderAdminsSection(container) {
       <div class="card-header">
         <div>
           <h2 class="card-title">Daftar Administrator Terotorisasi</h2>
-          <p class="card-sub">Hanya akun Google di bawah ini yang dapat mengakses <span class="mono">/admin</span> dan menulis ke Cloud Firestore.</p>
+          <p class="card-sub">Hanya akun Google di bawah ini yang dapat mengakses <span class="mono">admin.html</span> dan menulis ke Cloud Firestore.</p>
         </div>
       </div>
 
@@ -2520,7 +2577,7 @@ function renderAdminsSection(container) {
       <div class="card-header">
         <div>
           <h3 class="card-title">Tambah Administrator Baru</h3>
-          <p class="card-sub">Minta staf login Google di <span class="mono">/admin</span> lalu salin UID yang tampil pada layar akses ditolak.</p>
+          <p class="card-sub">Minta staf login Google di <span class="mono">admin.html</span> lalu salin UID yang tampil pada layar akses ditolak.</p>
         </div>
       </div>
       <form id="addAdminForm" class="form-grid-3" style="align-items:end;">

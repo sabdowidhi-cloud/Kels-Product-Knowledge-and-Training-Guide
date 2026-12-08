@@ -151,7 +151,7 @@ function renderCatalog() {
       <div class="empty-state">
         <h3 style="color:var(--navy); margin-bottom:8px;">Belum Ada Produk Aktif di Cloud Firestore</h3>
         <p style="margin-bottom:14px;">Database Cloud Firestore masih kosong atau belum dimigrasikan. Buka halaman Administrator untuk memigrasikan 120 produk KELS ke Firestore.</p>
-        <a class="btn-navy" href="/admin">Buka Halaman Admin (/admin)</a>
+        <a class="btn-navy" href="./admin.html">Buka Halaman Admin (admin.html)</a>
       </div>`;
     return;
   }

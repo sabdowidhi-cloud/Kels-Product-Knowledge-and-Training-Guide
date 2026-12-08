@@ -37,7 +37,7 @@ export const OperationType = Object.freeze({
   WRITE: 'write',
 });
 
-const cfg = await fetch('/firebase-applet-config.json').then((r) => {
+const cfg = await fetch(new URL('./firebase-applet-config.json', import.meta.url)).then((r) => {
   if (!r.ok) throw new Error('Gagal memuat konfigurasi Firebase');
   return r.json();
 });
