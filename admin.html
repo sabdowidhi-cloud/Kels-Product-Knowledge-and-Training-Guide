@@ -1,950 +1,568 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard — KELS Product Knowledge | Informa Alam Sutera</title>
-  <meta name="description" content="Dashboard Administrator terpusat untuk mengelola katalog produk KELS, harga, gambar, bulk import Excel/CSV, serta sinkronisasi Cloud Firestore." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-canvas: #F8F6F1;
-      --bg-soft: #F1ECE2;
-      --surface: #FFFFFF;
-      --navy: #112233;
-      --navy-dark: #0B1724;
-      --navy-muted: #24384D;
-      --gold: #A67930;
-      --gold-soft: #F7EFE0;
-      --green: #16A34A;
-      --green-dark: #15803D;
-      --green-soft: #DCFCE7;
-      --amber: #D97706;
-      --amber-soft: #FEF3C7;
-      --red: #DC2626;
-      --red-dark: #B91C1C;
-      --red-soft: #FEE2E2;
-      --blue: #1D4ED8;
-      --blue-soft: #DBEAFE;
-      --text-main: #182635;
-      --text-muted: #5C6873;
-      --border: #E5E0D5;
-      --border-strong: #D4CDC0;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 8px;
-      --sidebar-w: 256px;
+
+```html
+  <script>
+    // =========================================================================
+    // KONFIGURASI KONEKSI GOOGLE SHEETS (GANTI DENGAN WEB APP URL APPS SCRIPT)
+    // =========================================================================
+    const SHEET_API_URL = "PASTE_WEB_APP_URL_APPS_SCRIPT_DI_SINI";
+
+    const rr = (f) => f ? `https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/${f}` : null;
+    const formatRp = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+    function renderPlaceholderHtml(name, sku, mode = "card") {
+      if (mode === "thumb") {
+        return `<div class="img-placeholder img-placeholder-thumb" title="Gambar perlu dilengkapi (SKU: ${esc(sku)})"><span style="font-size:10px;font-weight:800;color:var(--gold);">KELS</span><span style="font-size:8.5px;color:#92400E;font-weight:700;">Perlu Foto</span></div>`;
+      }
+      const cls = mode === "modal" ? "img-placeholder img-placeholder-modal" : "img-placeholder";
+      return `<div class="${cls}"><div class="img-placeholder-icon">!</div><div class="img-placeholder-title">${esc(name)}</div><div class="img-placeholder-sku">SKU: ${esc(sku)}</div><span class="badge-need-img">Gambar Perlu Dilengkapi</span></div>`;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-canvas);
-      color: var(--text-main);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
+    function handleBrokenImg(imgEl) {
+      const p = imgEl.parentNode;
+      if (!p) return;
+      const w = document.createElement("div");
+      w.innerHTML = renderPlaceholderHtml(imgEl.dataset.name || "Produk KELS", imgEl.dataset.sku || "-", imgEl.dataset.mode || "card");
+      p.replaceChild(w.firstElementChild, imgEl);
     }
 
-    h1, h2, h3, .font-serif { font-family: 'Playfair Display', Georgia, serif; }
-    .mono, code {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    .tabular { font-variant-numeric: tabular-nums; }
-    a { text-decoration: none; color: inherit; }
-    button, input, select, textarea { font-family: inherit; }
+    const SECTIONS = [
+      { id:"pijat", label:"Peralatan Pijat", badge:"Section 01 • Kursi, Matras & Alat Pijat", title:"Peralatan Pijat KELS", tip:"Tips Jual: Ajak customer coba unit display atau pegang alat portabelnya. Tanyakan keluhan area leher, punggung, atau kaki.", url:"https://www.ruparupa.com/cc/produk/kels/peralatan-pijat.html?mini+board+brands=kels+peralatan+pijat" },
+      { id:"rumah", label:"Elektronik Rumah & Pembersih", badge:"Section 02 • Pembersih, Dispenser, Udara & Grooming", title:"Elektronik Rumah Tangga & Pembersih KELS", tip:"Tips Jual: Kategori Cross-Sell terkuat untuk pembeli sofa/kasur/rumah baru (Vacuum, Purifier, Dispenser, Kipas, Setrika, Hair Styler).", url:"https://www.ruparupa.com/cc/produk/kels/elektronik-rumah-tangga-dan-pembersih.html?mini+board+brands=kels+elektronik+rumah+tangga+pembersih&categoryId=65526&isRuleBased=true&sort=matching&size=100&keyword=&from=48" },
+      { id:"oven", label:"Oven, Microwave & Air Fryer", badge:"Section 03 • Panggang, Goreng Sehat & Pemanas", title:"Oven, Microwave & Air Fryer KELS", tip:"Tips Jual: Air Fryer untuk masak cepat bebas minyak, Oven untuk baking/rotisserie, Microwave untuk hangatkan & defrost kilat.", url:"https://www.ruparupa.com/cc/produk/kels/oven.html?mini+board+brands=kels+oven" },
+      { id:"rice", label:"Rice Cooker & Magic Jar", badge:"Section 04 • Nasi Sehat, Low Sugar & Multicooker", title:"Rice Cooker, Magic Jar & Multicooker KELS", tip:"Tips Jual: Sesuaikan kapasitas (300ml–800ml kos vs 1.2L–3.5L keluarga). Tawarkan seri Low Sugar untuk orang tua/diet.", url:"https://www.ruparupa.com/cc/produk/kels/rice-cooker-dan-magic-jar.html?mini+board+brands=kels+rice+cooker+dan+magic+jar" },
+      { id:"minuman", label:"Pembuat Minuman & Camilan", badge:"Section 05 • Kopi, Teko, Toaster, Snack & Ice Maker", title:"Pembuat Minuman & Camilan KELS", tip:"Tips Jual: Cocok untuk impulse-buy, kado pernikahan, atau paket sarapan & Home Cafe (Teko + Toaster + Coffee Maker).", url:"https://www.ruparupa.com/cc/produk/kels/pembuat-minuman-dan-camilan.html?mini+board+brands=kels+pembuat+minuman+dan+camilan" },
+      { id:"blender", label:"Blender & Mixer", badge:"Section 06 • Jus, Bumbu, Slow Juicer & Baking Mixer", title:"Blender, Juicer & Mixer KELS", tip:"Tips Jual: Portabel/Single untuk jus cepat, Multi Set untuk bumbu, Slow Juicer untuk nutrisi murni, Stand/Hand Mixer untuk kue.", url:"https://www.ruparupa.com/cc/produk/kels/blender-dan-mixer.html?mini+board+brands=kels+blender+dan+mixer" }
+    ];
 
-    /* AUTH GATE SCREEN */
-    .gate-shell {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background-color: var(--bg-canvas);
-    }
-    .gate-card {
-      width: 100%;
-      max-width: 480px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 36px 32px;
-      text-align: center;
-    }
-    .gate-brand {
-      display: inline-block;
-      background: var(--gold-soft);
-      color: var(--gold);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 6px 12px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-    }
-    .gate-title {
-      font-size: 26px;
-      color: var(--navy);
-      margin-bottom: 10px;
-      line-height: 1.2;
-    }
-    .gate-desc {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 24px;
-    }
-    .gate-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      align-items: stretch;
-    }
+    const RAW = [
+      // === 1. PERALATAN PIJAT (30) ===
+      ["alice-2","pijat","Flagship & AI","Kels Alice 2.0 Kursi Pijat",[["Biru Navy","#1B2E4B","10547981","10547981_1.jpg"],["Abu-Abu","#8B939C","10547982","10547982_1.jpg"],["Cokelat","#6B442A","10695375","10695375_1.jpg"]],45999000,34989000,["AI Health Detection","Zero Gravity 166°","Voice & App"],"Flagship pintar dengan AI Health Detection untuk memantau detak jantung, SpO2, & kelelahan real-time.","Daya:200W|Sertifikasi:AKL 11403320586|Garansi:24 Bulan|Material:PU Leather",["Deteksi detak jantung & SpO2 otomatis sebelum memijat.","Posisi Zero Gravity 166° merilekskan tulang belakang total.","Kontrol suara AI Voice, aplikasi HP, & speaker Bluetooth."],"Alice 2.0 paling pintar karena bisa cek detak jantung dan lelah otomatis sebelum memijat.",[["kenzo-2","Alternatif flagship sejajar berizin AKL dengan fokus nodul silikon & terapi panas menyeluruh."]],["denora-purifier","cosvo-disp"]],
+      ["kenzo-2","pijat","Exclusive 2.0","Kels Kenzo 2.0 Kursi Pijat",[["Cokelat","#6A4732","10689144","10689144_1.jpg"],["Abu-Abu","#7F868D","10689145","10689145_1.jpg"]],44999000,34999000,["Nodul Silikon","Terapi Panas Penuh","Sertifikat AKL"],"Nodul silikon fleksibel memberi pijatan halus & natural, terapi panas hingga betis, dan izin edar AKL.","Sertifikasi:AKL 11403620128|Garansi:24 Bulan|Dimensi:156x75.5x116 cm|Fitur:Adjustable Footrest",["Terdaftar izin alat kesehatan Kemenkes AKL resmi.","Nodul silikon fleksibel terasa empuk seperti jari manusia.","Sandaran kaki dapat disesuaikan untuk berbagai tinggi badan."],"Kenzo 2.0 berizin AKL dan bola pijatnya pakai silikon lentur sehingga empuk dan natural.",[["alice-2","Jika mengutamakan fitur cek detak jantung & SpO2 real-time."]],["denora-purifier","darnell-juicer"]],
+      ["onyx-3d","pijat","Flagship & AI","Kels Onyx Kursi Pijat 3D",[["Cokelat","#5C3D28","10627868","10627868_1.jpg"]],43999000,32989000,["Mekanisme 3D","Touchscreen 5\"","Zero Gravity 162°"],"Mekanisme pijatan 3D mendalam dengan AI Detection, pemanas 3 zona (leher-pinggang-betis), & layar sentuh 5 inci.","Garansi:24 Bulan|Fitur:3D Roller + Heating 3 Zona|Dimensi:130x77x116 cm|Berat:98 kg",["Mekanisme 3D meniru tekanan tangan terapis profesional.","Pemanas 3 zona (leher, pinggang, betis) melancarkan peredaran darah.","5 cara kontrol termasuk layar sentuh 5 inci yang jelas untuk lansia."],"Onyx 3D cocok untuk yang suka pijatan terasa dalam plus pemanas sampai betis dan layar sentuh besar.",[["alice-2","Tambah Rp2 jt untuk sensor detak jantung/SpO2 & rebah 166°."]],["garlyn-fan","hivo-rice"]],
+      ["alice-lite","pijat","Flagship & AI","Kels Alice Lite Kursi Pijat",[["Biru Sky","#7698B8","10593287","10593287_2.jpg"],["Ungu","#7E538E","10593286","10593286_2.jpg"]],40999000,29989000,["AI Voice Control","8 Mode Pijat","USB Type-C"],"Operasikan pijatan cukup dengan perintah suara (AI Voice), 8 mode pijat, Bluetooth Music, & USB Type-C.","Garansi:24 Bulan|Fitur:AI Voice + Tab Holder|Koneksi:Bluetooth Music|Charger:USB Type-C",["Kendali suara hands-free tanpa perlu mencari remote.","Dudukan tablet/HP + fast charging USB Type-C.","Warna modern (Biru Sky / Ungu) untuk interior estetik."],"Alice Lite paling praktis buat eksekutif muda—cukup perintah suara sambil ngecas HP.",[["onyx-3d","Tambah Rp3 jt mendapat pijatan 3D lebih dalam & layar sentuh 5 inci."]],["drew-espresso","wolyn-robot"]],
+      ["kyra-chair","pijat","Full Body AKL","Kels Kyra Kursi Pijat",[["Biru","#2E4C6D","10685001","10685001_1.jpg"],["Cokelat","#6B442A","10685000","10685000_1.jpg"]],32999000,21999000,["Auto Body Scan","80 Watt Irit","Sertifikat AKL"],"Kursi pijat full body dengan deteksi bentuk tubuh otomatis, kontrol hands-free, pemutar musik, & daya 80W.","Daya:80W|Sertifikasi:AKL 11403620107|Garansi:24 Bulan|Dimensi:113x70x105 cm",["Daya super hemat 80W menjangkau punggung hingga paha.","Deteksi bentuk tubuh otomatis & izin alat kesehatan AKL.","Speaker musik & port fast charging."],"Kyra ini sweet spot di kelas 21 jutaan—berizin AKL, body scan otomatis, dan cuma 80 Watt.",[["alice-lite","Upgrade ke AI Voice Control & fitur perintah suara penuh."]],["denora-purifier","cosvo-disp"]],
+      ["omni-chair","pijat","SL Track","Kels Omni Kursi Pijat",[["Krem Beige","#D8CBB8","10643744","10643744_1.jpg"],["Cokelat","#6B442A","10643745","10643745_1.jpg"]],19999000,14999000,["SL Track Panjang","Heat Therapy","Pijat Kaki 2-in-1"],"Kursi pijat SL Track dari leher hingga paha dengan terapi panas, pijat kaki & betis 2-in-1, serta remote wireless.","Daya:45W|Sistem:SL Track 2D|Garansi:24 Bulan|Dimensi:112.5x72x93 cm",["Rel SL Track panjang mengikuti lekuk leher sampai paha.","Pijat kaki & betis 2-in-1 plus terapi hangat.","Daya hemat 45W dengan garansi 24 bulan."],"Omni ini di bawah Rp15 juta tapi rel pijatnya sudah SL Track dari leher sampai paha plus pemanas!",[["kyra-chair","Upgrade ke sertifikasi AKL & fitur deteksi bentuk tubuh otomatis."]],["garlyn-fan","baxter-af"]],
+      ["breeze-chair","pijat","Compact Living","Kels Breeze Kursi Pijat",[["Abu-Abu / Krem","#A8A59E","10574683","10574683_1.jpg"]],14999000,7999000,["7 Mode Pijat","3 Auto + 4 Manual","Desain Sofa Lounge"],"Kursi pijat minimalis berbalut fabric & synthetic leather elegan dengan 7 mode pijat (3 otomatis & 4 manual).","Mode:7 Mode (3 Auto, 4 Manual)|Berat:38 kg|Garansi:12 Bulan|Dimensi:143x64x75 cm",["Desain lounge compact menyatu cantik sebagai sofa ruang tamu/apartemen.","7 mode pijatan (3 auto & 4 manual) melancarkan peredaran darah.","Diskon 46% menjadi Rp7,99 juta."],"Breeze cocok untuk apartemen atau ruang tamu minimalis—tampil seperti sofa dan lagi hemat 46%.",[["omni-chair","Upgrade ke Full SL Track + pijat kaki lengkap di kelas Rp14,99 jt."]],["garvy-cooler","chiba-vac"]],
+      ["neo-koji","pijat","Compact Entry","Kels Neo Koji Kursi Pijat Compact",[["Cokelat","#6F4E37","10451018","10451018_2.jpg"]],11999000,5999000,["SL Shape 88 cm","45 Watt Irit","Diskon 50%"],"Kursi pijat compact paling terjangkau (Hemat 50%) dengan metode knock & knead, SL shape 88 cm, USB port & 2 roda.","Daya:45W|Dimensi:102x60x92 cm|Garansi:12 Bulan|Beban Max:100 kg",["Harga promo Rp5,99 juta (diskon 50%) paling ramah di kantong.","Rancangan SL shape 88 cm dengan tombol di sandaran tangan & USB port.","Ada 2 roda belakang mudah digeser masuk kamar tidur."],"Neo Koji kursi pijat paling hemat tempat dan budget—cuma 5,9 jutaan sudah bisa pijat di kamar.",[["breeze-chair","Tambah Rp2 jt untuk desain sofa lounge lebih mewah & 7 mode pijat."]],["hammer-steam","heyli-rice"]],
+      ["etson-foot","pijat","Kaki & Lutut","Kels Etson Alat Pijat Kaki & Betis",[["Abu-Abu","#8B939C","10689250",null]],5999000,5999000,["Kaki + Betis + Lutut","Auto Shut-Off","Garansi 24 Bln"],"Alat pijat menyeluruh dari telapak kaki, betis, hingga lutut dengan kompresi pembungkus merata & garansi 24 bulan.","Daya:60W|Charge:3.5 Jam|Garansi:24 Bulan|Dimensi:47x47.2x49.2 cm",["Menjangkau telapak kaki, betis, hingga lutut yang sering pegal.","Kompresi pembungkus 360° merata dengan proteksi overheat.","Garansi servis panjang 24 bulan."],"Jika pegalnya paling berat di kaki, betis, sampai lutut, Etson ini spesialisnya dan garansi 24 bulan.",[["neo-koji","Di harga Rp5,99 jt yang sama bisa mendapat kursi pijat punggung Neo Koji."]],["allevia-neck","finley-back"]],
+      ["hypnos-mat","pijat","Matras Pijat","Kels Hypnos Matras Pijat",[["Cokelat / Krem","#8C7A6B","10573708","10573708_1.jpg"]],6999000,3499500,["Kepala Hingga Kaki","Airbag Stretching","Sertifikat AKL"],"Matras pijat lipat dengan bantal leher dan fitur airbag untuk meregangkan otot kepala hingga kaki sambil berbaring.","Daya:48W|Sertifikasi:AKL 11403420374|Garansi:12 Bulan|Panjang:195 cm",["Bisa digelar di kasur atau lantai dan dilipat rapi saat tidak dipakai.","Efek airbag stretching meluruskan tulang belakang sambil tiduran.","Diskon 50% menjadi Rp3,49 jutaan."],"Hypnos paling cocok buat yang suka dipijat sambil rebahan—bisa dilipat seperti matras yoga!",[["neo-koji","Upgrade ke kursi pijat duduk permanen di ruang TV."]],["denora-purifier","flynn-eye"]],
+      ["megan-cushion","pijat","Bantalan Kursi","Kels Megan Bantalan Kursi Pijat",[["Krem Beige","#DFD3C3","10550538","10550538_1.jpg"]],3399000,3399000,["Pasang di Kursi/Sofa","Pijat Leher-Punggung","Pemanas + Airbag"],"Bantalan kursi pijat portabel dengan pijatan leher hingga punggung, airbag lumbar, getaran alas, & pemanas.","Daya:48W|Dimensi:83x42.2x18.9 cm|Garansi:12 Bulan|Material:ABS & PU Leather",["Mengubah kursi kerja, sofa ruang tamu, atau jok mobil menjadi kursi pijat.","3 level kneading punggung + airbag lumbar + air pressure leher.","Warna krem beige menyatu dengan sofa Informa."],"Punya sofa atau kursi kerja favorit di rumah? Tinggal taruh bantalan Megan ini langsung jadi kursi pijat!",[["neo-koji","Upgrade ke unit kursi pijat utuh Neo Koji Rp5,99 juta."]],["fallon-foot","bliss-neck"]],
+      ["florence-foot","pijat","Refleksi Kaki","Kels Florence Alat Pijat Kaki Multifungsi",[["Abu-Abu Muda","#CBD5E1","10577116","10577116_2.jpg"]],3499000,3149100,["2-in-1 Stool & Pemijat","Pijat + Pemanas","Gagang Sisi"],"Alat pijat kaki 2-in-1 (pemijat atau stool/sandaran kaki) dengan bantal penutup penghangat dan pijat kompresi memutar.","Dimensi:40x39x32 cm|Material:ABS & PU Leather|Garansi:12 Bulan|Hemat:10%",["Fungsi 2-in-1: saat ditutup menjadi stool/sandaran kaki estetik.","Pijatan kompresi & memutar plus pemanas untuk sirkulasi darah.","Dilengkapi gagang pengangkat di kedua sisi."],"Florence sangat pas untuk ruang tamu karena saat tidak memijat bisa jadi bangku stool estetik!",[["etson-foot","Upgrade ke jangkauan sampai betis & lutut (garansi 24 bln)."]],["finley-back","loewy-neck"]],
+      ["hestia-mat","pijat","Matras Compact","Kels Hestia Matras Pijat Small",[["Abu-Abu","#64748B","10573707","10573707_1.jpg"]],2999000,2099300,["Hemat 30%","24 Watt Irit","Sertifikat AKL"],"Matras pijat ukuran compact berizin AKL yang mudah dilipat untuk relaksasi otot dari kepala hingga betis.","Daya:24W|Sertifikasi:AKL 11403420380|Garansi:12 Bulan|Hemat:30%",["Harga ekonomis Rp2,09 juta (hemat 30%) untuk relaksasi sambil rebahan.","Ringan (5.37 kg) dan lipat ringkas dibawa traveling.","Daya sangat hemat 24W & berizin Kemenkes AKL."],"Hestia versi ringkas untuk rebahan santai di kasur dengan harga hemat 30%.",[["hypnos-mat","Tambah Rp1,4 jt untuk matras penuh 195 cm kepala sampai kaki."]],["flynn-eye","bliss-neck"]],
+      ["fallon-foot","pijat","Refleksi Kaki","Kels Fallon Alat Pijat Kaki",[["Krem Beige","#DFD3C3","10689148","10689148_2.jpg"]],1999000,1999000,["Kompresi Udara","Refleksi Telapak","Garansi 24 Bln"],"Alat pijat kaki dengan stimulasi titik refleksi telapak kaki dan kompresi udara lembut, garansi servis 24 bulan.","Daya:48W|Baterai:500 mAh|Garansi:24 Bulan|Dimensi:38x53x18 cm",["Menyasar titik akupresur telapak kaki plus tekanan kantong udara lembut.","Material fabric & plastik warna krem beige bersih.","Garansi servis resmi 24 bulan."],"Di bawah Rp2 juta, Fallon sudah punya kompresi udara lembut dan garansi 24 bulan—paling pas untuk kado.",[["florence-foot","Upgrade ke seri Florence untuk fungsi 2-in-1 stool & pemijat."]],["megan-cushion","avalon-back"]],
+      ["avalon-back","pijat","Terapi Tulang Belakang","Kels Avalon Alat Terapi Punggung",[["Putih / Biru","#3B82F6","10608654","10608654_1.jpg"]],2699000,1889300,["Red Light Therapy","Pemanas 24W","Garansi 24 Bln"],"Alat terapi punggung dengan kombinasi pemanas dan terapi cahaya merah (Red Light) untuk menjaga postur & meredakan nyeri.","Daya:24W|Fitur:Heat + Red Light|Hemat:30%|Garansi:24 Bulan",["Kombinasi terapi panas + cahaya merah mempercepat pemulihan otot punggung.","Membantu menjaga keseimbangan postur tulang belakang akibat duduk lama.","Diskon 30% menjadi Rp1,88 juta + garansi 24 bulan."],"Avalon dibuat untuk pekerja kantoran yang sering sakit pinggang akibat duduk lama—ada terapi cahaya merahnya!",[["allevia-neck","Lengkapi terapi tulang belakang atas dengan Allevia Terapi Leher."]],["allevia-neck","hera-waist"]],
+      ["allevia-neck","pijat","Terapi Leher","Kels Alat Terapi Leher Elektrik (Allevia)",[["Biru","#2563EB","10608653","10608653_1.jpg"]],3699000,1849500,["Stretching 10 cm","EMS + Red Light","Hemat 50%"],"Alat terapi leher elektrik yang mampu meregangkan leher otomatis hingga 10 cm, terapi panas, Red Light, & EMS.","Daya:12W|Stretching:Otomatis 10 cm|Garansi:24 Bulan|Fitur:EMS + Red Light + Heat",["Peregangan leher otomatis hingga 10 cm untuk meredakan ketegangan leher.","Dilengkapi fitur EMS, terapi panas, & cahaya merah.","Diskon 50% + garansi panjang 24 bulan."],"Solusi leher kaku akibat laptop/HP—bisa meregangkan leher otomatis sampai 10 cm dan lagi diskon 50%!",[["avalon-back","Pasangkan dengan terapi punggung Avalon untuk perawatan tulang belakang lengkap."]],["avalon-back","flynn-eye"]],
+      ["lucio-foot","pijat","Refleksi Kaki","Kels Lucio Alat Pijat Kaki",[["Abu-Abu","#64748B","10520509","10520509_1.jpg"]],2499000,1749300,["Roll & Air Pressure","Kain Bisa Dicuci","Sertifikat AKL"],"Alat pijat kaki dengan fungsi air-pressure, roller dapat diatur, pemanas, serta kain dalam yang dapat dilepas dan dicuci.","Daya:50W|Sertifikasi:AKL 11403320534|Garansi:12 Bulan|Fitur:3 Mode + 3 Kekuatan",["Terdaftar Kemenkes AKL dan kain pelapis dalam bisa dicuci higienis.","3 tingkat kekuatan + kontrol pemanas & roller on/off.","Diskon 30% menjadi Rp1,74 juta."],"Lucio ini favorit keluarga karena kain dalamnya bisa dilepas dicuci dan sudah berizin AKL.",[["fallon-foot","Alternatif terbaru warna Krem Beige dengan garansi 24 bulan."]],["finley-back","loewy-neck"]],
+      ["finley-back","pijat","Bantalan Punggung","Kels Finley Bantalan Pijat Punggung",[["Abu-Abu","#64748B","10689147",null]],1699000,1699000,["Bantalan Punggung","Terapi Panas 24W","Garansi 24 Bln"],"Bantalan pijat punggung portabel berwarna abu-abu netral dengan sensasi hangat untuk kursi kerja, sofa, maupun mobil.","Daya:24W|Dimensi:40x10x55 cm|Garansi:24 Bulan|Warna:Abu-Abu",["Bentuk ramping mudah dibawa dari kursi kantor ke sofa rumah atau mobil.","Titik pemijatan dapat difokuskan pada punggung atas hingga bawah + pemanas.","Garansi servis resmi 24 bulan."],"Finley bikin kursi kerja atau sofa biasa jadi terasa seperti kursi pijat tanpa makan tempat.",[["megan-cushion","Upgrade ke bantalan penuh (leher sampai paha) seri Megan."]],["bliss-neck","flynn-eye"]],
+      ["blossom-multi","pijat","Multi Massager","Kels Blossom Alat Pijat Multifungsi",[["Krem Beige","#DFD3C3","10574684","10574684_3.jpg"]],1199000,1199000,["Tanpa Kabel 24W","Pemanas + Getar","Leher hingga Kaki"],"Alat pijat multifungsi tanpa kabel dengan pemanas & getaran lembut untuk leher, punggung, lengan, maupun kaki.","Daya:24W|Tipe:Cordless|Garansi:12 Bulan|Dimensi:19.5x23x9 cm",["Portabel tanpa kabel, satu alat fleksibel untuk berbagai bagian tubuh.","Dilengkapi fungsi penghangat & vibration lembut.","Warna krem beige estetik untuk kado."],"Blossom ini serbaguna dan tanpa kabel—satu alat bisa dipakai untuk leher, punggung, sampai betis!",[["finley-back","Upgrade ke bantalan punggung khusus Finley untuk penyangga lebih lebar."]],["flynn-eye","leia-gun"]],
+      ["bliss-neck","pijat","Bantal Leher","Kels Bliss Bantal Pijat Leher",[["Abu-Abu","#94A3B8","10574685","10574685_1.jpg"]],1199000,839300,["Bentuk U Travel","Hemat 30%","Pemanas Leher"],"Bantal pijat leher tanpa kabel dengan pemanas yang nyaman dipakai saat bekerja, menonton TV, maupun perjalanan jauh.","Kategori:Neck Massager|Hemat:30%|Garansi:12 Bulan|Warna:Abu-Abu",["Menopang leher agar tidak pegal saat perjalanan jauh atau WFH.","Portabel tanpa kabel dengan fitur pemanas lembut.","Hemat 30% menjadi Rp839.300."],"Bliss paling pas buat yang sering menyetir macet atau traveling jauh—langsung menopang dan memijat leher.",[["allevia-neck","Upgrade ke terapi traksi peregangan leher otomatis Allevia."]],["flynn-eye","chiba-vac"]],
+      ["loewy-neck","pijat","Shiatsu Leher & Bahu","Kels Loewy Alat Pijat Leher & Bahu",[["Cokelat","#6B442A","10520513","10520513_1.jpg"]],1199000,839300,["8 Node Shiatsu","Sertifikat AKL","USB Type-C 2000mAh"],"Alat pijat leher & bahu tanpa kabel dengan 8 nodul pijat Kneading Deep-Shiatsu dan fungsi pemanas untuk otot pundak.","Daya:24W|Sertifikasi:AKL 11403320532|Baterai:2000 mAh Type-C|Garansi:12 Bulan",["8 bola pijat Shiatsu (4 besar, 4 kecil) meniru remasan tangan.","Tanpa kabel baterai 2000 mAh + pemanas + izin AKL.","Diskon 30% menjadi Rp839.300."],"Loewy ini best-seller untuk pegal pundak karena ada 8 bola pijat Shiatsu plus pemanasnya dan tanpa kabel.",[["blossom-multi","Alternatif warna krem beige multifungsi."]],["hera-waist","lucio-foot"]],
+      ["flynn-eye","pijat","Pijat Mata","Kels Flynn Alat Pijat Mata",[["Putih","#F8FAFC","10689146","10689146_1.jpg"]],799000,799000,["Relaksasi Mata","Baterai 1.5 Jam","Garansi 24 Bln"],"Alat pijat mata portabel ergonomis untuk meredakan mata lelah akibat menatap layar komputer/HP seharian.","Daya:5W|Baterai:Hingga 1.5 Jam|Garansi:24 Bulan|Dimensi:20x12x7.5 cm",["Menyasar titik akupresur sekitar pelipis dan mata agar tidur nyenyak.","Bentuk ringkas portabel praktis dibawa ke kantor atau pesawat.","Garansi servis resmi 24 bulan."],"Cocok sekali untuk pekerja depan layar atau yang susah tidur—cukup pakai 10 menit sebelum tidur!",[["bliss-neck","Kombinasi lengkap relaksasi kepala-leher di perjalanan."]],["flex-head","bliss-neck"]],
+      ["leia-gun","pijat","Massage Gun","Kels Leia Alat Pijat Portable (Massage Gun)",[["Krem Beige","#DFD3C3","10512641","10512641_1.jpg"],["Hijau","#5F7E72","10512772","10512772_1.jpg"]],749000,674100,["4 Kepala Pijat","3200 RPM / 6 Mode","Sertifikat AKL"],"Massage gun ergonomis bertenaga 2100–3200 RPM dengan 4 kepala pijat, baterai 2000 mAh USB Type-C, & izin AKL.","Daya:25W|Kecepatan:Hingga 3200 RPM|Sertifikasi:AKL 11403320517|Garansi:12 Bulan",["4 kepala pijat berbeda untuk otot besar hingga titik kecil.","Baterai 2000 mAh Type-C dengan Auto Power-Off 15 menit.","Ringan (0.84 kg) dan berizin alat kesehatan AKL."],"Leia Massage Gun paling dicari untuk pegal habis olahraga—kecepatannya 3200 RPM dan dapat 4 kepala pijat.",[["blossom-multi","Jika ingin alat pijat tanpa perlu dipegang terus-menerus."]],["naoki-blender","helios-ball"]],
+      ["levi-mini","pijat","Mini Portable","Kels Levi Triangle Alat Pijat Mini",[["Krem Beige","#DFD3C3","10512770","10512770_1.jpg"]],749000,674100,["Desain Segitiga","3200 RPM / 6 Mode","Sertifikat AKL"],"Alat pijat mini berbentuk segitiga ergonomis (3200 RPM, 4 kepala pijat, baterai 2000 mAh) mudah dibawa traveling.","Daya:25W|Kecepatan:2100–3200 RPM|Sertifikasi:AKL 11403320518|Garansi:12 Bulan",["Bentuk segitiga memudahkan pijatan menjangkau sela bahu & lengan.","Touch screen 6 mode intensitas + 4 kepala pijat + izin AKL.","Baterai 2000 mAh tahan hingga 2 jam."],"Levi Triangle desainnya ergonomis dengan kontrol sentuh, muat di tas kerja untuk pijat cepat.",[["leia-gun","Di harga Rp674 rb yang sama, Leia menawarkan pegangan pistol klasik."]],["flynn-eye","flex-head"]],
+      ["hera-waist","pijat","Pijat Pinggang","Kels Hera Alat Pijat Pinggang",[["Biru / Abu-Abu","#4B6B8A","10573706","10573706_1.jpg"]],1299000,649500,["Pemanas + Airbag","Hemat 50%","Sertifikat AKL"],"Alat pijat pinggang portabel dengan kombinasi pemanas, getaran, & airbag berizin AKL untuk nyeri pinggang.","Daya:5W|Sertifikasi:AKL 11403420379|Hemat:50%|Garansi:12 Bulan",["Model bantal/sabuk pinggang dengan fitur airbag + getar + hangat.","Efektif meredakan pegal pinggang akibat duduk terlalu lama.","Diskon 50% menjadi Rp649.500."],"Hera ini khusus pinggang dengan fitur pemanas plus airbag—lagi diskon 50% jadi Rp649 ribuan!",[["avalon-back","Upgrade ke Avalon Back Therapy dengan cahaya merah & penyangga tulang belakang."]],["loewy-neck","harmony-roller"]],
+      ["harmony-roller","pijat","Vibrating Roller","Kels Harmony Alat Pijat Roller",[["Abu-Abu","#64748B","10573711","10573711_2.jpg"]],499000,449100,["Roller Bergetar","Paha & Betis","Sertifikat AKL"],"Alat pijat roller bergetar berizin AKL untuk melemaskan otot betis, paha, dan punggung setelah berolahraga.","Daya:5W|Sertifikasi:AKL 11403420381|Hemat:10%|Garansi:12 Bulan",["Kombinasi foam rolling dan getaran mempercepat pemulihan otot olahraga.","Mengurai ketegangan di paha, betis, dan punggung.","Ringan dan mudah disimpan."],"Harmony sangat bagus untuk pelari atau yang sering pegal di betis setelah olahraga.",[["leia-gun","Upgrade ke Massage Gun Leia dengan 4 kepala pijat 3200 RPM."]],["helios-ball","naoki-blender"]],
+      ["kelton-patch","pijat","TENS/EMS Patch","Kels Kelton Alat Pijat Dual Channel Patch",[["Putih","#F8FAFC","10542228","10542228_1.jpg"]],799000,399500,["Dual Channel","50 Program TENS/EMS","Hemat 50%"],"Alat pijat tempel dual channel dengan 16 tingkat intensitas serta 50 program (20 TENS, 20 EMS, 10 Fitness).","Daya:0.9W|Program:50 Mode (TENS/EMS/Fit)|Hemat:50%|Garansi:12 Bulan",["Dual channel menempelkan 2 area sekaligus atau intensitas tinggi.","50 variasi program TENS (nyeri), EMS (otot), dan Fitness.","Ukuran saku 8 cm, diskon 50%."],"Kelton pakai gelombang TENS/EMS—tinggal tempel di bahu atau betis sambil kerja, ada 50 mode!",[["allevia-neck","Upgrade ke terapi leher fisik + peregangan + pemanas."]],["kyro-patch","flynn-eye"]],
+      ["kyro-patch","pijat","Wireless Patch","Kels Kyro Alat Pijat Wireless Massage Patch",[["Putih","#F8FAFC","10542229","10542229_1.jpg"]],699000,349500,["Tanpa Kabel","10 Mode + 20 Level","Hemat 50%"],"Patch pijat nirkabel super tipis dengan 10 mode dan 20 tingkat intensitas untuk meredakan pegal otot kapan saja.","Daya:0.9W|Program:10 Mode / 20 Level|Hemat:50%|Garansi:12 Bulan",["Tanpa kabel—nyaman dipakai di balik baju kantor atau pesawat.","Baterai 250 mAh tahan lama dan mudah dioperasikan.","Hemat 50% menjadi Rp349.500."],"Kyro versi paling ringkas tanpa kabel sama sekali, harga promonya cuma Rp349 ribuan.",[["kelton-patch","Tambah Rp50 rb saja untuk Dual Channel & 50 program TENS/EMS."]],["flex-head","helios-ball"]],
+      ["helios-ball","pijat","Vibrating Ball","Kels Helios Alat Pijat Ball",[["Orange","#EA580C","10573709","10573709_1.png"]],349000,314100,["Getar + Pemanas","Sertifikat AKL","11.4 cm Portabel"],"Bola pijat bergetar dengan sensasi pemanas lembut yang dapat ditekan ke dinding untuk menjangkau titik punggung.","Daya:5W|Sertifikasi:AKL 11403420378|Garansi:12 Bulan|Material:ABS & Silikon",["Bisa ditekan ke tembok untuk menjangkau titik belikat punggung yang sulit.","Ada sensasi pemanas + getaran berizin Kemenkes AKL.","Ukuran bola 11.4 cm pas masuk tas olahraga."],"Helios ini bola pijat ada pemanasnya—tinggal sandarkan ke tembok di titik punggung yang pegal!",[["leia-gun","Upgrade ke Massage Gun Leia jika butuh pijatan ketukan bertenaga."]],["harmony-roller","flex-head"]],
+      ["flex-head","pijat","Pijat Kepala","Kels Alat Pijat Kepala Flex",[["Putih","#F8FAFC","10577117","10577117_1.jpg"]],599000,299500,["IPX7 Waterproof","USB Type-C","Hemat 50%"],"Alat pijat kepala dengan nodul silikon lembut, tahan air IPX7 (bisa dipakai saat keramas), & USB Type-C.","Daya:5W|Waterproof:IPX7|Garansi:12 Bulan|Charge:USB Type-C",["Tahan air IPX7—bisa memijat kulit kepala saat keramas maupun kering.","Nodul silikon lembut meredakan sakit kepala tegang & stres.","Diskon 50% menjadi Rp299.500."],"Alat pijat kepala Flex ini tahan air IPX7 jadi aman dipakai saat keramas juga, diskon 50%!",[["flynn-eye","Kombinasi relaksasi kepala & mata sebelum tidur."]],["flynn-eye","kyro-patch"]],
 
-    /* DASHBOARD SHELL */
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-    }
-    .sidebar {
-      width: var(--sidebar-w);
-      background: var(--navy);
-      color: #E2E8F0;
-      display: flex;
-      flex-direction: column;
-      position: fixed;
-      inset: 0 auto 0 0;
-      z-index: 60;
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
-      transition: transform 0.2s ease;
-    }
-    .sidebar-head {
-      padding: 20px 20px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .sidebar-brand {
-      font-family: 'Playfair Display', serif;
-      font-size: 19px;
-      font-weight: 700;
-      color: #FFFFFF;
-      line-height: 1.2;
-    }
-    .sidebar-sub {
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #E5B96F;
-      text-transform: uppercase;
-      margin-top: 3px;
-    }
-    .sidebar-close-btn {
-      display: none;
-      background: rgba(255, 255, 255, 0.1);
-      color: #FFFFFF;
-      border: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      font-size: 18px;
-      cursor: pointer;
-    }
+      // === 2. ELEKTRONIK RUMAH TANGGA & PEMBERSIH (29) ===
+      ["double-roll-vac","rumah","Flagship Wet & Dry","Kels Vacuum Cleaner Wet & Dry Double Roll",[["Hitam","#1E293B","10601762","10601762_1.jpg"]],5999000,4999000,["Double Roll Brush","Cordless Wet & Dry","Pel & Sedot 1x Jalan"],"Vacuum cordless premium dengan sikat ganda (Double Roll) yang menyedot kotoran basah/kering dan mengepel lantai sekaligus.","Tipe:Cordless Wet & Dry|Brush:Double Roll|Garansi:12 Bulan|Warna:Hitam",["Sikat ganda membersihkan 2x lebih cepat pada noda basah maupun kering.","Tanpa kabel, menyapu & mengepel dalam satu tarikan.","Cocok untuk rumah bertingkat dan keluarga dengan balita/hewan."],"Seri Double Roll paling cepat kerjanya karena ada dua sikat rol sekaligus—sekali dorong langsung sedot & ngepel!",[["wolyn-robot","Jika ingin pembersihan otomatis tanpa didorong sama sekali."]],["denora-purifier","cosvo-disp"]],
+      ["corvo-disp","rumah","Digital UV + P-Filter","Kels Corvo Dispenser Digital P-Filter & UV",[["Putih","#F8FAFC","10567722","10567722_1.jpg"]],4199000,3799000,["Layar Digital","Microplastic Filter","UV Sterilizer"],"Dispenser galon bawah digital warna putih dengan UV Self-Cleaning, filter penyaring mikroplastik, & kontrol suhu digital.","Tipe:Bottom Loading Digital|Filter:P-Filter + UV|Garansi:12 Bulan|Warna:Putih",["Panel kontrol digital modern dengan informasi suhu air real-time.","Kombinasi P-Filter Mikroplastik + UV menjaga air galon steril.","Galon bawah praktis tanpa angkat beban berat."],"Corvo ini versi digital warna putih dari seri UV Microplastic Filter—tampilannya modern sekali.",[["avelis-disp","Alternatif di Rp3,79 jt jika butuh pembuat es batu (Ice Maker) bawaan."]],["drew-espresso","hivo-rice"]],
+      ["avelis-disp","rumah","Dispenser + Ice Maker","Kels Avelis Dispenser Bottom Loading + Ice Maker",[["Hitam","#1E293B","10602711","10602711_1.jpg"]],4299000,3799000,["Built-in Ice Maker","Galon Bawah","3 Suhu Air"],"Dispenser galon bawah inovatif yang dilengkapi mesin pembuat es batu (Ice Maker) terintegrasi di dalam unit.","Tipe:Bottom Loading + Ice Maker|Garansi:12 Bulan|Hemat:11%|Warna:Hitam",["2-in-1: Dispenser air panas/dingin sekaligus pembuat es batu otomatis.","Tidak perlu lagi isi cetakan es di freezer kulkas.","Galon di bawah sehingga dapur tetap rapi."],"Uniknya seri Avelis sudah ada pembuat es batu di dalam dispensernya—bikin es kopi langsung dari satu alat!",[["corvo-disp","Jika lebih memprioritaskan UV sterilizer & filter mikroplastik."]],["drew-espresso","darnell-juicer"]],
+      ["sera-disp","rumah","Kompresor + ECO","Kels Sera Dispenser Bottom Loading Digital Temp",[["Silver / Hitam","#475569","10714695","10714695_1.jpg"]],3799000,3599000,["Kompresor 5°C","Mode ECO Malam","Auto Night Lamp"],"Dispenser galon bawah dengan pengaturan suhu digital, pendingin kompresor hingga 5°C, mode ECO, & lampu malam otomatis.","Daya:380W Panas / 75W Dingin|Tangki:1L Panas / 3.2L Dingin|Garansi:12 Bulan|Sertifikat:SNI / LSPr",["Pendingin kompresor menghasilkan air dingin segar hingga 5°C.","Mode ECO otomatis mematikan pemanas/pendingin di malam hari.","Auto Night Lamp menyala saat ruangan gelap."],"Sera cocok untuk yang suka air minum super dingin 5°C dan irit listrik karena ada mode ECO malam otomatis.",[["corvo-disp","Tambah Rp200 rb untuk fitur Filter Mikroplastik + UV Self-Cleaning."]],["daven-kettle","hivo-rice"]],
+      ["wolyn-robot","rumah","Robot Smart SLAM","Kels Wolyn Robot Vacuum With Dustbin",[["Hitam","#1E293B","10672034","10672034_1.jpg"]],3299000,2999000,["Radar SLAM 360°","Auto Dustbin 3L","Kontrol Aplikasi"],"Robot vacuum Wet & Dry 50W dengan navigasi laser SLAM 360°, stasiun debu 3L, & kontrol aplikasi SYNC.","Daya:50W|Baterai:2600 mAh|Hisap:4 kPa + Pel|Garansi:12 Bulan",["Navigasi laser radar 360° memetakan ruangan secara presisi.","Stasiun pengisian dilengkapi kantong debu 3L (jarang buang sampah).","Terhubung ke aplikasi HP untuk jadwal bersih otomatis."],"Wolyn ini robot vacuum sudah pakai radar laser 360° dan punya tong sampah otomatis di dock-nya!",[["double-roll-vac","Alternatif jika butuh vacuum dorong bertenaga besar untuk noda tumpahan berat."]],["denora-purifier","chiba-vac"]],
+      ["cosvo-disp","rumah","UV + Microplastic Filter","Kels Cosvo Dispenser Air P-Filter & UV",[["Hitam","#1E293B","10567721","10567721_1.jpg"]],3799000,2799000,["UV Self-Cleaning","Microplastic Filter","Hemat 26%"],"Dispenser galon bawah Stainless Steel 304 dengan UV Self-Cleaning dan filter penyaring partikel mikroplastik.","Daya:380W Panas / 90W Dingin|Tangki:Stainless Steel 304|Garansi:12 Bulan|Hemat:26%",["Menyaring mikroplastik & mensterilkan tangki dengan UV Self-Cleaning.","Tangki Stainless Steel 304 anti karat + Child Lock.","Hemat 26% menjadi Rp2,79 juta."],"Cosvo ini best-value dispenser kesehatan—ada filter mikroplastik + UV dan harganya turun hampir sejuta!",[["corvo-disp","Upgrade ke seri Corvo untuk tambahan layar pengaturan suhu digital."]],["daven-kettle","hivo-rice"]],
+      ["single-roll-vac","rumah","Wet & Dry Cordless","Kels Vacuum Cleaner Wet & Dry Cordless Single Roll",[["Putih","#F1F5F9","10601763","10601763_1.jpg"]],2999000,2599000,["Sedot & Pel Sekaligus","Tanpa Kabel","Desain Putih Bersih"],"Vacuum cordless Wet & Dry satu sikat rol efektif untuk menyedot debu dan mengepel lantai tanpa kabel.","Tipe:Cordless Wet & Dry|Brush:Single Roll|Garansi:12 Bulan|Warna:Putih",["Menghilangkan kebutuhan menyapu dan mengepel terpisah.","Desain ramping putih modern, ringan didorong.","Hemat Rp2,4 juta dibanding versi Double Roll."],"Kalau ingin vacuum pel tanpa kabel harga lebih terjangkau, versi Single Roll Rp2,59 juta sudah mumpuni.",[["double-roll-vac","Upgrade ke Double Roll untuk daya gosok dua kali lipat pada noda dapur lengket."]],["denora-purifier","hammer-steam"]],
+      ["savon-disp","rumah","Dispenser + Tea Kettle","Kels Savon Dispenser Bottom Loading + Kettle",[["Hitam","#1E293B","10601835","10601835_1.jpg"]],2499000,2499000,["Include Kettle & Teapot","Fast Cooling","Galon Bawah"],"Dispenser galon bawah praktis yang dilengkapi kettle stainless & teko teh kaca tahan panas di meja saji atas.","Tipe:Bottom Loading + Kettle|Pendingin:Fast Cooling 10–15 Menit|Garansi:12 Bulan|Safety:Boil-Dry & Overheat",["Dilengkapi kettle elektrik dan teapot kaca di atas unit—pas untuk ruang tamu/kantor.","Fast cooling mendinginkan air 10–17°C dalam 10–15 menit.","Sistem proteksi boil-dry dan galon bawah."],"Savon ini unik untuk ruang tamu atau ruang meeting—sudah dapat teko teh dan kettle rebus langsung di dispensernya!",[["cosvo-disp","Upgrade ke Cosvo untuk perlindungan UV & filter mikroplastik."]],["avery-sandwich","drew-toaster"]],
+      ["saga-vac","rumah","Cordless Detachable","Kels Saga Vacuum Cleaner Dry Cordless",[["Hitam","#1E293B","10704533","10704533_1.jpg"]],2699000,1799000,["Detachable Stick","Tanpa Kabel","Hemat 33%"],"Vacuum dry cordless dengan baterai lepas pasang (detachable) untuk lantai, plafon, dan interior mobil.","Tipe:Dry Cordless|Fitur:Detachable Battery|Hemat:33%|Garansi:12 Bulan",["Bebas kabel, mudah membersihkan tangga, gorden, dan mobil.","Baterai dapat dilepas untuk pengisian fleksibel.","Diskon besar 33% menjadi Rp1,79 juta."],"Saga cocok untuk rumah bertingkat karena tanpa kabel dan baterainya bisa dilepas-pasang.",[["single-roll-vac","Upgrade ke seri Wet & Dry Single Roll jika ingin bisa mengepel sekaligus."]],["denora-purifier","catania-steam"]],
+      ["garbin-fan","rumah","Circulator 14\"","Kels Garbin Kipas Berdiri Circulator 14\"",[["Hitam","#1E293B","10669302","10669302_1.jpg"]],1599000,1599000,["Baling Besar 14\"","Sirkulasi Jarak Jauh","Warna Hitam Elegan"],"Kipas angin berdiri circulator berdiameter besar 14 inci yang mendorong aliran udara merata ke ruangan besar.","Ukuran:14 Inch|Tipe:Stand Circulator Fan|Garansi:12 Bulan|Warna:Hitam",["Diameter baling 14 inci menghasilkan hembusan kuat untuk ruang keluarga luas.","Membantu meratakan suhu AC di ruang tamu besar.","Warna hitam doff tahan noda."],"Untuk ruang tamu yang luas, Garbin 14 inci ini anginnya jauh lebih kencang dan menjangkau sudut ruangan.",[["garvy-cooler","Alternatif jika ruangan tidak ber-AC dan butuh pendinginan air/es."]],["denora-purifier","breeze-chair"]],
+      ["garlyn-fan","rumah","Silent DC 12\"","Kels Garlyn Kipas Berdiri Circulation 12\"",[["Putih","#F1F5F9","10556168","10556168_1.jpg"]],1699000,1499000,["3D Auto Oscillation","8 Speed & Remote","DC Motor Senyap"],"Kipas sirkulasi 12 inci DC motor 45W sangat hening, osilasi otomatis 4 arah, layar sentuh, & remote magnetik.","Daya:45W (DC)|Kecepatan:8 Level|Timer:8 Jam|Garansi:12 Bulan",["Osilasi 3D otomatis (atas-bawah & kiri-kanan) menyebarkan udara merata.","Motor DC 45W super senyap untuk kamar tidur bayi/ruang kerja.","Remote menempel magnetik di dasar kipas."],"Garlyn ini motornya DC jadi sangat hening dan kepalanya bisa gerak 4 arah otomatis!",[["garbin-fan","Jika butuh ukuran baling lebih besar 14 inci untuk ruang tamu luas."]],["denora-purifier","breeze-chair"]],
+      ["maven-vac","rumah","Cordless 650ml","Kels Maven Vacuum Cleaner Cordless 650ml",[["Putih","#F8FAFC","10564717","10564717_1.jpg"]],1999000,1399000,["Tangki Debu 650 ml","Cordless Ringan","Hemat 30%"],"Vacuum cordless ringan warna putih berkapasitas tangki debu besar 650 ml untuk membersihkan debu kering cepat.","Kapasitas:650 ml|Tipe:Dry Cordless|Hemat:30%|Garansi:12 Bulan",["Tangki debu besar 650 ml tidak perlu sering dikosongkan.","Ringan tanpa kabel dengan daya hisap stabil.","Promo hemat 30% menjadi Rp1,39 juta."],"Maven ini vacuum cordless paling hemat di bawah Rp1,5 juta dengan kapasitas tangki 650 ml.",[["saga-vac","Tambah Rp400 rb untuk seri Saga dengan baterai detachable."]],["hammer-steam","denora-purifier"]],
+      ["denora-purifier","rumah","2-in-1 Air Care","Kels Denora Dehumidifier & Air Purifier 3L",[["Putih","#F8FAFC","10630935","10630935_1.jpg"]],1499000,1299000,["HEPA H11","Dehumidifier 3L","Hemat Daya 47W"],"Alat 2-in-1 penyaring udara HEPA H11 sekaligus penyerap kelembapan tangki 3L (cakupan 20 m²) real-time.","Daya:47W|Cakupan:20 m²|Filter:HEPA H11|Garansi:12 Bulan",["Mencegah jamur/bau apek (Dehumidifier) sekaligus menyaring debu alergen (HEPA H11).","Daya irit 47W, aman menyala semalaman dengan Sleep Mode.","Mati otomatis saat tangki 3L penuh."],"Denora bekerja ganda: menyedot lembap kamar agar bebas jamur sekaligus menyaring udara kotor dengan HEPA H11.",[["cosvo-disp","Lengkapi proteksi kesehatan dari udara bersih ke air minum bebas mikroplastik."]],["garlyn-fan","moxi-vac"]],
+      ["garvy-cooler","rumah","Cooling 8 Liter","Kels Garvy Air Cooler 8 Liter",[["Abu-Abu","#94A3B8","10596019","10596019_1.jpg"]],1499000,1199000,["Tangki Besar 8L","LCD Touchscreen","Timer 24 Jam"],"Pendingin udara evaporatif tangki 8 liter yang dapat diisi dari atas & bawah, layar sentuh LCD & roda.","Kapasitas:8 Liter|Kontrol:LCD Touchscreen|Timer:Hingga 24 Jam|Garansi:12 Bulan",["Tangki besar 8L tahan lama, bisa ditambah es batu.","Pengisian air dari atas maupun bawah sangat praktis.","Dilengkapi roda untuk pindah antar ruangan."],"Untuk ruang terbuka tanpa AC, Air Cooler Garvy 8L ini jauh lebih sejuk dari kipas biasa.",[["garlyn-fan","Jika untuk ruangan ber-AC dan ingin sirkulasi udara senyap."]],["denora-purifier","breeze-chair"]],
+      ["garnie-fan","rumah","Wall Circulator 12\"","Kels Garnie Kipas Dinding Circulator 12\"",[["Putih","#F8FAFC","10669975","10669975_1.jpg"]],1499000,1199000,["Hemat Ruang Dinding","Circulator 12\"","Remote Control"],"Kipas angin dinding tipe circulator 12 inci warna putih yang menghemat ruang lantai sekaligus sirkulasi angin kuat.","Ukuran:12 Inch|Tipe:Wall Circulator|Hemat:20%|Garansi:12 Bulan",["Dipasang di dinding—aman dari anak kecil dan hemat tempat.","Teknologi circulator mendorong aliran udara merata.","Warna putih bersih menyatu dengan dinding."],"Garnie pas untuk ruang makan, dapur, atau kamar anak karena nempel di dinding jadi aman.",[["garlyn-fan","Jika ingin kipas berdiri yang bisa dipindah-pindah dan osilasi 4 arah."]],["axon-disp","moxi-vac"]],
+      ["axon-disp","rumah","Top Loading Elektrik","Kels Axon Dispenser Air Top Loading",[["Putih","#F8FAFC","10639129","10639129_2.jpg"]],1699000,1199000,["Pemasangan Atas","Hemat 29%","3 Suhu Air"],"Dispenser air galon atas elektrik berdesain putih modern dengan penyajian air panas, normal, & dingin.","Tipe:Top Loading|Hemat:29%|Garansi:12 Bulan|Warna:Putih",["Harga paling ekonomis Rp1,19 juta untuk dispenser berdiri KELS.","Desain minimalis putih bersih dengan 3 keran terpisah.","Pengaman keran air panas untuk anak."],"Jika mencari dispenser berdiri ringkas di Rp1,19 juta, Axon putih ini lagi diskon 29%.",[["cosvo-disp","Upgrade ke galon bawah (tak perlu angkat galon) + UV + Filter Mikroplastik."]],["daven-kettle","hexa-rice"]],
+      ["silkwave-curl","rumah","Hair Curler 70W","Kels Silkwave Hair Curler 40 Iron 70W",[["Biru","#4A77A8","10646405","10646405_1.jpg"]],899000,899000,["Barrel Besar 40mm","Cepat Panas 70W","Hasil Ikal Natural"],"Alat pengeriting rambut ukuran barrel besar 40mm berdaya 70W warna biru untuk gelombang rambut ikal alami.","Daya:70W|Ukuran:40 mm|Warna:Biru|Garansi:12 Bulan",["Barrel lebar 40mm menciptakan gelombang besar natural tahan lama.","Distribusi panas merata menjaga kelembapan rambut.","Desain anti-slip nyaman digenggam."],"Silkwave 40mm ini pas untuk styling rambut bergelombang ala Korea tanpa merusak rambut.",[["coco-glow","Lengkapi alat styling rambut dengan pelurus rambut (Straightener)."]],["coco-glow","blow-d380"]],
+      ["coco-glow","rumah","Hair Straightener","Kels Coco Glow Hair Straightener 60W",[["Pink","#E88FA6","10646404","10646404_1.jpg"]],829000,829000,["Catok Lurus 60W","Panas Stabil","Rambut Berkilau"],"Pelurus rambut 60W berwarna pink manis dengan pelat pemanas halus yang meluruskan rambut cepat tanpa menarik rambut.","Daya:60W|Tipe:Hair Straightener|Warna:Pink|Garansi:12 Bulan",["Pelat pemanas licin membuat rambut langsung lurus rapi sekali usap.","Konsumsi daya ringan 60W.","Cocok untuk pemakaian harian maupun traveling."],"Coco Glow menjaga rambut tetap halus berkilau dan dayanya cuma 60 Watt.",[["silkwave-curl","Tambah Silkwave Hair Curler untuk variasi gaya rambut ikal salon."]],["dryer-d820","silkwave-curl"]],
+      ["garwyn-fan","rumah","Stand Fan 499rb","Kels Garwyn Kipas Angin Berdiri",[["Putih","#F8FAFC","10556172","10556172_1.jpg"],["Hitam","#1E293B","10556171","10556171_1.jpg"]],749000,499000,["Hemat 33%","2 Pilihan Warna","Bisa Atur Tinggi"],"Kipas angin berdiri minimalis 2 warna (Putih/Hitam) dengan hembusan lembut & tinggi tiang dapat disesuaikan.","Tipe:Standing Fan|Hemat:33%|Garansi:12 Bulan|Warna:Putih / Hitam",["Harga promo Rp499 ribu sangat ramah di kantong.","Tersedia warna Putih dan Hitam sesuai tema interior.","Ringan dan mudah dirakit."],"Garwyn lagi hemat 33% jadi Rp499 ribu, desainnya jauh lebih rapi dan modern dibanding kipas biasa.",[["garlyn-fan","Upgrade ke motor DC senyap 45W & osilasi 4 arah otomatis."]],["denora-purifier","dry-iron"]],
+      ["chiba-vac","rumah","Wet & Dry Handheld","Kels Chiba Vacuum Cleaner Wet & Dry",[["Abu-Abu","#64748B","10416494","10416494_1.jpg"],["Merah","#B91C1C","10411993","10411993_1.jpg"]],559000,391300,["Wet & Dry","Cordless 45W","Tangki 400 ml"],"Vacuum genggam nirkabel untuk menyedot debu kering maupun tumpahan cairan ringan, ideal untuk mobil & sofa.","Daya:45W|Kapasitas:400 ml|Hemat:30%|Garansi:12 Bulan",["Menyedot remahan kering sekaligus tumpahan cairan (Wet & Dry).","Portabel tanpa kabel—pas untuk jok mobil & meja makan.","Hemat 30% menjadi Rp391.300."],"Chiba bisa sedot debu kering dan air tumpah sekaligus tanpa kabel, praktis buat di mobil atau ruang makan.",[["maven-vac","Upgrade ke cordless stick vacuum penuh untuk lantai seluruh rumah."]],["naoki-blender","moxi-vac"]],
+      ["catania-steam","rumah","Setrika Uap 250ml","Kels Catania Setrika Uap Genggam 250 ml",[["Biru","#3B82F6","10411995","10411995_1.jpg"]],499000,349000,["Tangki 250 ml","Uap Kuat","Hemat 30%"],"Setrika uap genggam dengan tangki besar 250 ml untuk merapikan lebih banyak pakaian dalam satu pengisian air.","Kapasitas:250 ml|Hemat:30%|Garansi:12 Bulan|Warna:Biru",["Tangki air 250 ml cukup untuk 4–5 kemeja sekaligus.","Aman untuk bahan halus, gorden, maupun jas.","Diskon 30% menjadi Rp349 ribu."],"Catania ini tangkinya 250 ml jadi gak perlu bolak-balik isi air saat setrika banyak baju.",[["hammer-steam","Alternatif warna putih minimalis lipat di Rp329 ribu."]],["dry-iron","moxi-vac"]],
+      ["hammer-steam","rumah","Best Seller Steamer","Kels Hammer Setrika Uap Garment Hand",[["Putih","#F8FAFC","10554089","10554089_1.jpg"]],399000,329000,["Praktis Digenggam","Aman Bahan Halus","1500W Lipat"],"Setrika uap genggam KELS cepat panas (1500W, tangki 140 ml) yang merapikan kemeja & batik langsung di gantungan.","Daya:1500W|Kapasitas:140 ml|Hemat:17%|Garansi:12 Bulan",["Cepat panas dengan uap kuat 25g/menit langsung di hanger.","Aman untuk sutra, batik, & sifon tanpa risiko gosong.","Ringkas dapat dilipat masuk koper."],"Hammer ini setrika uap resmi KELS yang bisa dilipat—baju tinggal digantung dan diuapi 2 menit langsung licin!",[["catania-steam","Pilih seri Catania jika butuh kapasitas tangki air 250 ml."]],["moxi-vac","avery-sandwich"]],
+      ["blow-d380","rumah","Hot Air Brush","Kels Blow Dryer Brush D380",[["Krem","#E5DBC8","10489480","10489480_1.jpg"]],359000,323100,["2-in-1 Sisir & Blow","Volume Salon","Hemat 10%"],"Sisir pengering rambut 2-in-1 warna krem yang mengeringkan sekaligus membentuk volume blow alami.","Tipe:Blow Dryer Brush|Model:D380|Warna:Krem|Garansi:12 Bulan",["Mengeringkan dan menata rambut dalam satu langkah.","Efek blow bervolume seperti dari salon.","Pegangan ergonomis ringan."],"Buat yang mau hasil blow bervolume tanpa repot pegang sisir dan hair dryer di dua tangan, pakai D380!",[["silkwave-curl","Upgrade ke Silkwave 40mm untuk hasil gelombang ikal tahan lama."]],["coco-glow","dryer-d820"]],
+      ["dryer-d820","rumah","Travel Hair Dryer","Kels Hair Dryer Travel D820",[["Krem","#E5DBC8","10489484","10489484_1.jpg"]],349000,314100,["Bisa Dilipat","Angin Kencang","Travel Friendly"],"Pengering rambut travel portabel warna krem dengan pegangan dapat dilipat dan pengaturan suhu aman.","Model:D820|Fitur:Foldable Handle|Warna:Krem|Garansi:12 Bulan",["Pegangan lipat super hemat ruang di koper.","Pengeringan cepat menjaga kelembapan rambut.","Warna krem estetik."],"Hair dryer D820 bisa dilipat ringkas masuk koper tapi tenaganya tetap kencang.",[["blow-d380","Tambah Rp9 rb jika ingin tipe sisir blow 2-in-1."]],["coco-glow","hammer-steam"]],
+      ["moxi-vac","rumah","2-in-1 Best Seller","Kels Moxi Vacuum Cleaner 2-in-1",[["Putih","#F1F5F9","10606851","10606851_1.jpg"]],399000,299000,["Stick & Handheld","Hisap 14 kPa","Filter HEPA"],"Vacuum cleaner kabel 2-in-1 (genggam & tongkat) bertenaga hisap 14 kPa dengan filter HEPA yang bisa dicuci.","Daya:400W|Hisap:14 kPa|Filter:HEPA Washable|Garansi:12 Bulan",["Multifungsi lantai dan sofa/kasur dengan hisapan 14 kPa.","Listrik hemat 400W & tangki 480 ml mudah dicuci.","Harga ekonomis Rp299 ribu."],"Cuma Rp299 ribu sudah dapat vacuum 2-in-1 berkekuatan 14 kPa dan filter HEPA yang bisa dicuci!",[["maven-vac","Upgrade ke versi tanpa kabel (Cordless) Maven."]],["hammer-steam","denora-purifier"]],
+      ["dryer-d810","rumah","Compact Dryer 197rb","Kels Hair Dryer Travel D810",[["Pink","#F4A4B8","10489483","10489483_1.jpg"]],219000,197100,["Di Bawah 200rb","Ringkas & Ringan","Travel Ready"],"Pengering rambut travel KELS warna pink super ringan di bawah Rp200 ribu untuk kebutuhan harian maupun perjalanan.","Model:D810|Warna:Pink|Hemat:10%|Garansi:12 Bulan",["Harga ekonomis Rp197.100 untuk kualitas resmi Informa.","Sangat ringan dengan warna pink manis.","Ideal untuk anak kos atau tas gym."],"Di bawah Rp200 ribu sudah dapat hair dryer resmi KELS bergaransi—ringan dibawa ke gym atau traveling.",[["dryer-d820","Tambah Rp117 rb untuk bodi lipat lebih kokoh & hembusan lebih kencang D820."]],["naoki-blender","dry-iron"]],
+      ["dry-iron","rumah","Setrika Kering 350W","Kels Setrika Dry Iron 350W",[["Abu-Abu","#64748B","10487084","10487084_1.jpg"],["Cokelat","#6B442A","10487083","10487083_2.jpg"]],189000,189000,["Hemat Listrik 350W","Tapak Anti-Lengket","Rp189 Ribu"],"Setrika kering klasik berdaya rendah 350W dengan tapak anti-lengket licin & pengatur suhu putar.","Daya:350W|Tapak:Anti-Lengket|Garansi:12 Bulan|Warna:Abu-Abu / Cokelat",["Daya rendah 350W, aman untuk listrik kos/rumah 900–1300VA.","Tapak anti-lengket meluncur mulus menjangkau sela kancing.","Harga terjangkau Rp189 ribu."],"Setrika kering 350W ini hemat listrik sekali dan tapaknya anti-lengket, pas untuk anak kos.",[["hammer-steam","Tambah ke Setrika Uap Hammer untuk baju halus tanpa sentuh pelat panas."]],["garwyn-fan","heyli-rice"]],
+      ["sero-pump","rumah","Pompa Galon Digital","Kels Sero Pompa Air Galon Digital",[["Putih","#F8FAFC","10635588","10635588_1.jpg"]],169000,169000,["Layar Digital","Takaran Otomatis","USB Rechargeable"],"Pompa air galon elektrik berlayar digital dengan pilihan takaran air otomatis agar tidak meluber.","Tipe:Pompa Galon Digital|Charge:USB Rechargeable|Garansi:12 Bulan|Warna:Putih",["Menuang otomatis sesuai takaran tanpa khawatir air meluber.","Tampilan digital modern warna putih bersih.","Baterai isi ulang tahan lama."],"Sero Pompa Galon ada tombol takaran otomatisnya—pencet sekali, air berhenti pas satu gelas!",[["axon-disp","Upgrade ke Dispenser berdiri jika butuh air panas & dingin sekaligus."]],["daven-kettle","haven-pot"]],
+      ["sierra-pump","rumah","Pompa Galon 119rb","Kels Sierra Pompa Air Galon",[["Putih","#F8FAFC","10635589","10635589_1.jpg"]],119000,119000,["Rp119 Ribu","Lipat Higienis","USB Charge"],"Pompa air galon praktis KELS harga Rp119 ribu dengan corong lipat higienis bebas debu.","Tipe:Pompa Galon|Fitur:Corong Lipat|Garansi:12 Bulan|Warna:Putih",["Harga paling terjangkau Rp119 ribu sebagai item add-on.","Corong bisa dilipat menjaga ujung keran bersih dari debu.","Ringan untuk piknik atau kos."],"Sierra cuma Rp119 ribu dan ujung kerannya bisa dilipat supaya gak kena debu!",[["sero-pump","Tambah Rp50 rb untuk layar digital dan fitur takaran otomatis."]],["daven-kettle","heyli-rice"]],
 
-    .sidebar-nav {
-      flex: 1;
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      overflow-y: auto;
-    }
-    .nav-group-label {
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #94A3B8;
-      padding: 12px 12px 6px;
-    }
-    .nav-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      color: #CBD5E1;
-      font-size: 13.5px;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-      transition: background-color 0.15s, color 0.15s;
-    }
-    .nav-item:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #FFFFFF;
-    }
-    .nav-item.active {
-      background: #FFFFFF;
-      color: var(--navy);
-      font-weight: 700;
-    }
-    .nav-item-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .nav-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      opacity: 0.85;
-    }
-    .nav-count {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.12);
-      color: #F1F5F9;
-    }
-    .nav-item.active .nav-count {
-      background: var(--bg-soft);
-      color: var(--navy);
-    }
-    .nav-count.warn {
-      background: var(--amber);
-      color: #FFFFFF;
-    }
+      // === 3. OVEN, MICROWAVE & AIR FRYER (14) ===
+      ["warran-mw","oven","Microwave 30L","Kels Warran Microwave 30 Liter",[["Silver","#CBD5E1","10564407","10564407_1.jpg"]],1999000,1799000,["Kapasitas Jumbo 30L","5 Level Daya","Defrost Berat & Waktu"],"Microwave besar 30 liter warna silver dengan 5 level daya, defrost berat & waktu, serta Child Lock.","Kapasitas:30 Liter|Level:5 Power Level|Safety:Child Lock|Garansi:12 Bulan",["Kapasitas ekstra besar 30L muat piring saji besar.","Defrost akurat berdasarkan berat daging beku.","Desain silver modern dengan Child Lock."],"Warran 30L cocok untuk keluarga besar yang sering menghangatkan porsi saji atau defrost besar.",[["dawn-oven","Jika butuh kapasitas super besar 50L khusus baking kue & roti."]],["hivo-rice","cosvo-disp"]],
+      ["dawn-oven","oven","Oven Digital 50L","Kels Dawn Oven Digital 50 Liter",[["Hitam","#1E293B","10544351","10544351_1.jpg"]],1699000,1529100,["Kapasitas Raksasa 50L","Panel Digital","Konveksi + Rotisserie"],"Oven digital kapasitas raksasa 50 liter untuk baking intensif maupun usaha kue rumahan.","Kapasitas:50 Liter|Kontrol:Digital Panel|Hemat:10%|Garansi:12 Bulan",["Kapasitas 50L memanggang beberapa loyang kue kering sekaligus.","Kontrol digital suhu & timer presisi anti-gagal.","Cocok untuk pebisnis kue rumahan/UMKM."],"Untuk hobi bikin kue lebaran atau jualan kue, Dawn 50L sudah digital dan muat banyak loyang sekaligus!",[["dixton-oven","Alternatif lebih ringkas 35L di Rp999 rb jika dapur tidak terlalu luas."]],["darrel-mixer","drew-espresso"]],
+      ["wayne-mw","oven","Microwave 25L","Kels Wayne Microwave 25 Liter",[["Abu-Abu Tua","#475569","10555679","10555679_1.jpg"]],1599000,1299000,["Kapasitas 25L","Hemat 18%","Kontrol Digital"],"Microwave menengah 25 liter warna abu-abu tua elegan dengan kontrol digital praktis.","Kapasitas:25 Liter|Hemat:18%|Garansi:12 Bulan|Warna:Abu-Abu Tua",["Ukuran 25L ideal untuk dapur keluarga 3–5 orang.","Promo hemat 18% menjadi Rp1,29 juta.","Mudah dibersihkan dengan rongga interior rapi."],"Wayne 25L ukuran paling pas untuk keluarga—harganya lagi diskon jadi Rp1,29 juta.",[["warran-mw","Tambah Rp500 rb untuk ukuran 30L bila sering menghangatkan wadah besar."]],["hexa-rice","baxter-af"]],
+      ["bestly-oven","oven","Oven Digital 20L","Kels Bestly Oven Digital 20 Liter",[["Krem Beige","#DFD3C3","10567197","10567197_1.jpg"]],1199000,1079100,["Kontrol Digital","20 Liter Compact","Hemat 10%"],"Oven listrik digital 20 liter warna krem beige dengan pengatur suhu presisi untuk kue & roti.","Kapasitas:20 Liter|Kontrol:Digital|Hemat:10%|Garansi:12 Bulan",["Kontrol digital akurat mencegah kue gosong.","Ukuran 20L pas untuk apartemen atau keluarga kecil.","Warna krem beige estetik."],"Bestly 20L cocok untuk yang mau oven sudah digital ukuran pas di meja dapur minimalis.",[["dawn-oven","Naik ke Dawn 50L jika butuh kapasitas baking besar."]],["darrel-mixer","delly-mixer"]],
+      ["galvin-mw","oven","Solo Microwave 20L","Kels Galvin Solo Microwave 20 Liter",[["Putih","#F8FAFC","10544633","10544633_1.jpg"]],1299000,999000,["Di Bawah 1 Juta","Kapasitas 20L","Hemat 23%"],"Microwave solo 20 liter warna putih bersih untuk pemanas dan defrost cepat di bawah Rp1 juta.","Kapasitas:20 Liter|Hemat:23%|Garansi:12 Bulan|Warna:Putih",["Harga promo Rp999 ribu sangat menarik untuk microwave 20L.","Operasi mudah untuk semua anggota keluarga.","Cepat menghangatkan makanan pagi."],"Galvin 20L lagi diskon 23% jadi Rp999 ribu—cocok untuk menghangatkan bekal dan defrost.",[["wayne-mw","Tambah Rp300 rb untuk kapasitas lebih lega 25L seri Wayne."]],["havana-rice","moxi-vac"]],
+      ["dixton-oven","oven","Oven 35L Rotisserie","Kels Dixton Oven Elektrik 35 Liter",[["Abu-Abu Tua","#334155","10632275","10632275_1.jpg"]],1199000,999000,["Kapasitas 35L","Rotisserie & Konveksi","Api Atas-Bawah"],"Oven elektrik 35 liter serbaguna dengan kipas konveksi, Rotisserie (ayam putar), & api atas-bawah.","Daya:1400W|Kapasitas:35 Liter|Suhu:100–230°C|Garansi:12 Bulan",["Fitur lengkap: Konveksi + Rotisserie + api atas-bawah terpisah.","Kapasitas 35L muat loyang kue lebar di harga Rp999 ribu.","Paling diminati untuk hobi baking."],"Dixton 35L paket komplit di bawah sejuta: ada konveksi dan tusukan ayam putar Rotisserie!",[["dawn-oven","Upgrade ke Dawn 50L Digital untuk kapasitas loyang lebih banyak."]],["darrel-mixer","drew-espresso"]],
+      ["dayton-oven","oven","Rotisserie 35L","Kels Dayton Oven Rotisserie 35 Liter",[["Silver","#CBD5E1","10251255","10251255_1.jpg"]],1199000,999000,["Kapasitas 35L","Rotisserie","Klasik Kokoh"],"Oven elektrik 35 liter warna silver dengan fitur Rotisserie panggang putar di harga promo Rp999 ribu.","Kapasitas:35 Liter|Fitur:Rotisserie|Hemat:16%|Garansi:12 Bulan",["Bodi silver klasik kokoh & mudah dibersihkan.","Fungsi rotisserie memanggang 1 ekor ayam utuh merata.","Harga hemat Rp999 ribu."],"Dayton 35L alternatif tampilan silver klasik dengan kapasitas lega 35 liter.",[["dawn-oven","Upgrade ke panel digital 50L seri Dawn."]],["darrel-mixer","deon-blender"]],
+      ["trevo-af","oven","Glass Steam 4.2L","Kels Trevo Air Fryer Glass Steam 4.2L",[["Putih","#F8FAFC","10564562","10564562_1.jpg"]],1199000,999000,["Kaca Borosilikat","Fungsi Uap (Steam)","800 Watt"],"Air fryer mangkuk kaca borosilikat transparan dengan fitur uap (Steam) agar daging tetap juicy.","Daya:800W|Kapasitas:4.2 Liter|Material:Kaca Borosilikat|Garansi:12 Bulan",["Wadah kaca borosilikat bebas lapisan kimia, proses masak terlihat.","Fungsi Steam mencegah ayam/ikan menjadi kering.","Daya hemat 800 Watt."],"Trevo ini wadahnya kaca tebal transparan dan ada fitur uapnya—renyah di luar, juicy di dalam!",[["dixton-oven","Jika ingin memanggang loyang kue dan roti ukuran besar (35L)."]],["hivo-rice","darnell-juicer"]],
+      ["lane-af","oven","Jumbo 7 Liter","Kels Lane Air Fryer Digital 7 Liter",[["Abu-Abu Tua","#475569","10555137","10555137_1.jpg"]],1299000,909300,["Kapasitas Jumbo 7L","12 Menu Otomatis","Jendela Transparan"],"Air fryer besar 7 liter dengan panel sentuh digital 12 menu, jendela intip transparan, & hemat 30%.","Daya:1450W|Kapasitas:7 Liter|Program:12 Preset Menu|Garansi:12 Bulan",["Kapasitas 7L muat 1 ekor ayam utuh untuk keluarga besar.","12 menu otomatis + jendela transparan berlampu.","Diskon 30% menjadi Rp909.300."],"Lane 7L lagi diskon 30% jadi Rp909 ribuan—muat porsi keluarga besar dan ada jendela intipnya!",[["dixton-oven","Tambah Rp90 rb ke Oven 35L bila sering memanggang kue."]],["weldon-35","davon-blender"]],
+      ["garrison-mw","oven","Microwave 899rb","Kels Garrison Microwave Solo 20 Liter",[["Hitam","#1E293B","10620274","10620274_1.jpg"]],999000,899000,["Rp899 Ribu","Kapasitas 20L","Compact"],"Microwave solo 20 liter paling ekonomis di seri KELS (Rp899 ribu) untuk memanaskan makanan harian.","Kapasitas:20 Liter|Hemat:10%|Garansi:12 Bulan|Warna:Hitam",["Microwave paling terjangkau di bawah Rp900 ribu.","Ukuran compact pas untuk apartemen/pantry.","Kenop putar tahan lama dan simpel."],"Garrison ini microwave KELS paling ekonomis (Rp899 ribu), gampang dipakai siapa saja.",[["wayne-mw","Upgrade ke Wayne 25L untuk kapasitas lebih lega & tampilan digital."]],["heyli-rice","madison-coffee"]],
+      ["baxter-af","oven","Digital 4 Liter","Kels Baxter Air Fryer Digital 4 Liter",[["Hitam","#1F2937","10574052","10574052_1.jpg"],["Abu-Abu","#6B7280","10574051","10574051_1.jpg"]],799000,659000,["8 Menu Digital","Kapasitas 4L","Dishwasher Safe"],"Air fryer digital 4 liter dengan 8 program masak otomatis, kontrol 80–200°C, & keranjang anti-lengket.","Daya:900W|Kapasitas:4 Liter|Program:8 Menu Otomatis|Garansi:12 Bulan",["Layar digital 8 menu otomatis sekali tekan.","Kapasitas 4L ideal untuk 3–4 orang keluarga.","Keranjang aman masuk dishwasher."],"Baxter 4L pas buat keluarga kecil—tinggal sentuh 1 dari 8 menu digital langsung masak otomatis.",[["lane-af","Tambah Rp250 rb untuk kapasitas jumbo 7L & jendela transparan."]],["hexa-rice","duxan-blender"]],
+      ["darryl-oven","oven","Oven 19L 599rb","Kels Darryl Oven 19 Liter",[["Hitam","#1E293B","10544350","10544350_1.jpg"]],699000,599000,["Rp599 Ribu","Ringkas 19L","Warna Hitam"],"Oven listrik ringkas 19 liter berwarna hitam di harga hemat Rp599 ribu untuk roti & kue.","Kapasitas:19 Liter|Hemat:14%|Garansi:12 Bulan|Warna:Hitam",["Harga terjangkau Rp599 ribu untuk oven 19 liter.","Cocok untuk dapur mungil atau pemula baking.","Desain hitam modern."],"Darryl 19L pas untuk pemula baking atau apartemen karena harganya cuma Rp599 ribu.",[["dixton-oven","Upgrade ke 35L Konveksi + Rotisserie dengan selisih Rp400 ribu."]],["delly-mixer","heyli-rice"]],
+      ["bells-oven","oven","Oven Air Fryer 12L","Kels Bells Oven Air Fryer 12 Liter",[["Biru","#4A77A8","10567195","10567195_1.jpg"]],799000,599000,["2-in-1 Oven + AF","Kapasitas 12L","Hemat 25%"],"Gabungan oven mini & air fryer 12 liter warna biru retro dengan pintu kaca bukaan depan bertingkat.","Kapasitas:12 Liter|Tipe:Air Fryer Oven|Hemat:25%|Garansi:12 Bulan",["Desain pintu depan dengan rak bertingkat—memanggang & airfry sekaligus.","Kapasitas 12L di harga promo Rp599 ribu (hemat 25%).","Terlihat jelas dari pintu kaca."],"Bells ini seperti oven kaca mini warna biru estetik tapi sistem Air Fryer—cuma Rp599 ribu!",[["trevo-af","Upgrade ke Trevo Glass Steam jika mengutamakan mangkuk kaca & fungsi uap."]],["hexa-rice","avery-sandwich"]],
+      ["landen-af","oven","Value Best Seller","Kels Landen Air Fryer 3 Liter",[["Hijau","#6B8E78","10530815","10530815_1.jpg"]],799000,499000,["Hemat 37%","800 Watt","Rating Tinggi"],"Air fryer 3 liter warna hijau estetik dengan sirkulasi udara cepat, kontrol manual mudah, & Auto Shut Off.","Daya:800W|Kapasitas:3 Liter|Hemat:37%|Garansi:6 Bulan",["Harga promo Rp499 ribu (hemat 37%) dan sangat populer.","Daya 800W aman untuk listrik 1300VA.","Lapisan non-stick food-grade mudah dicuci."],"Landen 3L ini best seller di Ruparupa—cuma Rp499 ribu dan dayanya ringan 800 Watt!",[["baxter-af","Tambah Rp160 rb untuk kapasitas 4L + layar digital 8 menu + garansi 12 bln."]],["heyli-rice","nada-blender"]],
 
-    .sidebar-foot {
-      padding: 14px 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .sidebar-catalog-link {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 9px 12px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.09);
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 700;
-      transition: background-color 0.15s;
-    }
-    .sidebar-catalog-link:hover { background: rgba(255, 255, 255, 0.16); }
+      // === 4. RICE COOKER & MAGIC JAR (13) ===
+      ["lowsugar-18","rice","Low Sugar 1.8L","Kels Rice Cooker Low Sugar 1.8 Liter",[["Silver","#CBD5E1","10482619","10482619_1.jpg"]],999000,859000,["Low Sugar 1.8L","700 Watt","Panel Sentuh"],"Rice cooker Low Sugar kapasitas keluarga 1.8 liter berdesain silver modern dengan panel sentuh digital.","Daya:700W|Kapasitas:1.8 Liter|Kontrol:Digital Touch|Garansi:12 Bulan",["Kapasitas besar 1.8L cukup untuk 5–7 orang makan nasi rendah gula.","Bodi silver metalik tampil bersih dan mewah.","Selisih tipis dari ukuran 1.2L."],"Untuk keluarga besar yang menjaga kadar gula darah, seri Low Sugar 1.8L sekali masak cukup untuk semua.",[["weldon-35","Jika lebih butuh kapasitas jumbo 3.5L untuk acara."]],["cosvo-disp","trevo-af"]],
+      ["hivo-rice","rice","Low Sugar Tech","Kels Hivo Rice Cooker Low Sugar 1.2L",[["Hitam","#1E293B","10668796","10668796_1.jpg"]],999000,799000,["Low Sugar","1.2 Liter (400W)","Steamer Stainless"],"Rice cooker pintar Low Sugar 1.2 liter (400W) memisahkan air tajin kaya pati gula sehingga nasi lebih sehat.","Daya:400W|Kapasitas:1.2 Liter|Fitur:Low Sugar + Steamer|Garansi:12 Bulan",["Memisahkan air tajin kaya gula otomatis untuk diet & diabetes.","Keranjang kukus (steamer) stainless steel higienis.","Daya rendah 400W."],"Hivo Low Sugar memisahkan air tajin otomatis di wadah stainless—nasi tetap pulen tapi lebih rendah gula!",[["lowsugar-18","Tambah Rp60 rb saja untuk kapasitas 1.8 Liter jika keluarga >4 orang."]],["trevo-af","darnell-juicer"]],
+      ["weldon-35","rice","Kapasitas Jumbo 3.5L","Kels Weldon Rice Cooker Multifungsi 3.5L",[["Putih","#F1F5F9","10493161","10493161_1.jpg"]],799000,699000,["Kapasitas 3.5L","Timer 24 Jam","Keep Warm 12 Jam"],"Rice cooker multifungsi besar 3.5 liter (700W) dengan timer 24 jam, fungsi sup/bubur/kukus untuk keluarga besar.","Daya:700W|Kapasitas:3.5 Liter|Timer:Preset 24 Jam|Garansi:12 Bulan",["Kapasitas jumbo 3.5L dengan harga hanya Rp699 ribu.","Preset timer hingga 24 jam dan keep warm 12 jam.","Masak nasi, sup, bubur, hingga mengukus."],"Weldon 3.5L pilihan terbaik untuk keluarga ramai—kapasitasnya besar tapi harganya cuma Rp699 ribu.",[["lowsugar-18","Jika fokus utama adalah nasi rendah gula untuk lansia."]],["lane-af","davon-blender"]],
+      ["hexa-rice","rice","8-in-1 Digital","Kels Hexa Multi Rice Cooker 1.2 Liter",[["Putih","#F8FAFC","10571116","10571116_1.jpg"]],799000,619000,["8 Menu Masak","1.2 Liter (400W)","Touch Panel Atas"],"Multi rice cooker digital 1.2 liter (400W) 8 pilihan menu, panel sentuh di atas, wadah keramik, & keep warm 12 jam.","Daya:400W|Kapasitas:1.2 Liter|Program:8 Mode Masak|Garansi:12 Bulan",["Panel sentuh di atas tutup mudah dioperasikan tanpa membungkuk.","8 fungsi: nasi, bubur, sup, kue, slow cook, rebus, warm.","Inner pot keramik anti-lengket."],"Hexa 1.2L tombol sentuhnya ada di atas jadi super praktis, bisa 8 menu masakan dan cuma 400W!",[["hivo-rice","Tambah Rp180 rb untuk fitur kesehatan Low Sugar pada seri Hivo."]],["baxter-af","duxan-blender"]],
+      ["wilone-rice","rice","Multi Cooker 1.2L","Kels Wilone Panci Multi Cooker 1.2L",[["Putih","#F8FAFC","10564406","10564406_1.jpg"]],799000,599000,["Panci Multi Masak","Hemat 25%","1.2 Liter"],"Panci multi cooker elektrik 1.2 liter serbaguna untuk menanak nasi, shabu-shabu, sup, dan mengukus.","Kapasitas:1.2 Liter|Tipe:Multi Cooker|Hemat:25%|Garansi:12 Bulan",["Fleksibel untuk masak nasi sekaligus rebus-rebusan/sup di meja makan.","Desain putih bersih estetik saat disajikan.","Diskon 25% menjadi Rp599 ribu."],"Wilone 1.2L enak banget buat masak sup hangat atau shabu-shabu di meja sekaligus rice cooker.",[["hexa-rice","Tambah Rp20 rb untuk 8 preset menu digital di seri Hexa."]],["landen-af","daven-kettle"]],
+      ["weldon-12","rice","Multifungsi 1.2L","Kels Weldon Rice Cooker Multifungsi 1.2L",[["Putih","#F1F5F9","10493160",null]],799000,559300,["Hemat 30%","Preset Timer","1.2 Liter"],"Versi 1.2 liter seri Weldon Multifungsi dengan preset timer dan keep warm 12 jam untuk keluarga kecil 2–4 orang.","Kapasitas:1.2 Liter|Hemat:30%|Timer:Preset Timer|Garansi:12 Bulan",["Hemat 30% menjadi Rp559.300 untuk rice cooker digital multifungsi.","Kapasitas pas untuk pasangan muda atau keluarga kecil.","Mudah memasak nasi, bubur, dan sup."],"Weldon 1.2L ini fitur digitalnya lengkap seperti kakaknya yang 3.5L, lagi diskon 30%!",[["hexa-rice","Upgrade Rp60 rb untuk panel sentuh atas & inner pot keramik Hexa."]],["baxter-af","deon-blender"]],
+      ["havana-rice","rice","Digital 600 ml","Kels Havana Rice Cooker Multifungsi 600 ml",[["Hitam","#1F2937","10441566","10441566_1.jpg"]],849000,499000,["Hemat 41%","Panci Keramik","Timer Preset"],"Rice cooker digital multifungsi 600 ml (350W) dengan wadah keramik, preset timer, dan menu nasi, bubur, sup, kue.","Daya:350W|Kapasitas:600 ml|Panci:Keramik|Garansi:12 Bulan",["Diskon besar 41% dari Rp849 rb menjadi Rp499 rb.","Preset timer membuat nasi matang tepat waktu.","Daya ringan 350W dengan panci keramik."],"Havana lagi hemat 41% jadi Rp499 ribu! Sudah digital pakai timer dan pancinya keramik anti-lengket.",[["hexa-rice","Tambah Rp120 rb untuk kapasitas 2x lebih besar (1.2L)."]],["landen-af","madison-coffee"]],
+      ["hubert-rice","rice","Klasik 1.2L","Kels Hubert Rice Cooker 1.2 Liter",[["Cooper / Bronze","#A87556","10200544","10200544_1.jpg"]],419000,419000,["Simpel 1 Tombol","1.2 Liter","Rp419 Ribu"],"Rice cooker 1.2 liter warna cooper/bronze klasik dengan pengoperasian satu tuas yang mudah untuk semua anggota keluarga.","Kapasitas:1.2 Liter|Operasi:1-Touch Lever|Harga:Rp419.000|Garansi:12 Bulan",["Sangat mudah dioperasikan—tinggal tekan satu tombol Cook & Warm.","Kapasitas 1.2L ideal untuk keluarga kecil.","Warna cooper elegan di harga Rp419 ribu."],"Kalau cari rice cooker 1.2L yang simpel gak ribet tombol digital, Hubert ini paling praktis dan warnanya mewah.",[["weldon-12","Tambah Rp140 rb untuk fitur digital multifungsi & timer."]],["avery-sandwich","daven-kettle"]],
+      ["barren-multi","rice","Multicooker 3-in-1","Kels Barren Multicooker 3-in-1",[["Putih","#F8FAFC","10565046","10565046_1.jpg"]],499000,399000,["3-in-1 Masak","Ringkas & Travel","Hemat 20%"],"Multicooker 3-in-1 warna putih praktis untuk memasak nasi, merebus mie/sup, dan mengukus dalam satu alat ringkas.","Tipe:Multicooker 3-in-1|Hemat:20%|Garansi:12 Bulan|Warna:Putih",["Tiga fungsi masak sekaligus dalam bentuk ringkas.","Sangat praktis untuk anak kos, kantor, atau staycation.","Hemat 20% menjadi Rp399 ribu."],"Barren 3-in-1 paling pas untuk kos atau apartemen studio—bisa menanak nasi, masak sup, sekaligus mengukus.",[["havana-rice","Tambah Rp100 rb untuk panci keramik digital + timer seri Havana."]],["daven-kettle","naoki-blender"]],
+      ["rosegold-18","rice","Rose Gold 1.8L","Kels Rice Cooker 1.8 Liter Rose Gold",[["Rose Gold","#D4A59A","10500700","10500700_1.jpg"]],529000,379000,["Kapasitas 1.8L","Hemat 28%","Warna Rose Gold"],"Rice cooker keluarga kapasitas standar 1.8 liter berbalut warna Rose Gold elegan dengan harga promo di bawah Rp400 ribu.","Kapasitas:1.8 Liter|Hemat:28%|Warna:Rose Gold|Garansi:12 Bulan",["Kapasitas penuh 1.8L di harga super hemat Rp379 ribu.","Tampilan Rose Gold mewah mempercantik dapur.","Praktis 1 tombol Cook & Warm."],"Untuk kapasitas keluarga 1.8 Liter di bawah Rp400 ribu, seri Rose Gold lagi promo 28% jadi Rp379 ribu!",[["lowsugar-18","Upgrade ke seri Low Sugar 1.8L untuk kesehatan gula darah keluarga."]],["deon-blender","daven-kettle"]],
+      ["warner-rice","rice","Multifungsi 800ml","Kels Warner Rice Cooker Multifungsi 800 ml",[["Putih","#F8FAFC","10424627","10424627_1.jpg"]],499000,349000,["800 ml Pas Berdua","Hemat 30%","Multifungsi"],"Rice cooker multifungsi kapasitas 800 ml harga promo Rp349 ribu, ideal untuk pasangan baru atau keluarga kecil.","Kapasitas:800 ml|Hemat:30%|Garansi:12 Bulan|Warna:Putih",["Kapasitas pas untuk 2–3 orang.","Diskon 30% menjadi Rp349 ribu.","Bisa untuk nasi, bubur, dan mengukus."],"Warner 800 ml ukuran tengah yang pas untuk berdua atau bertiga, harganya promo Rp349 ribu!",[["havana-rice","Upgrade ke Havana 600ml Digital Keramik atau Hexa 1.2L."]],["landen-af","avery-sandwich"]],
+      ["heyli-rice","rice","Mini 300 ml","Kels Heyli Rice Cooker Mini 300 ml",[["Abu-Abu","#9CA3AF","10555138","10555138_1.jpg"],["Hijau","#6B8E78","10555139","10555139_1.jpg"]],369000,329000,["1–2 Porsi","350 Watt","Mudah Dibawa"],"Rice cooker mini estetik kapasitas 300 ml dengan panci anti-lengket & daya 350W, cocok untuk kos atau MPASI bayi.","Daya:350W|Kapasitas:300 ml|Coating:Anti-Lengket|Garansi:12 Bulan",["Porsi 1–2 orang agar nasi selalu habis segar tanpa sisa.","Daya 350W aman di kos/apartemen studio.","Sangat praktis untuk membuat MPASI."],"Heyli 300ml paling laris untuk anak kos dan ibu muda buat MPASI—dayanya cuma 350W dan warnanya manis.",[["havana-rice","Tambah Rp170 rb untuk 600ml Digital + Timer + Keramik."]],["daven-kettle","naoki-blender"]],
+      ["haven-pot","rice","Panci Round 1.2L","Kels Haven Panci Multicooker Round 1.2L",[["Putih","#F8FAFC","10590381","10590381_1.jpg"],["Hijau","#6B8E78","10590382","10590382_3.jpg"]],299000,219000,["Rp219 Ribu","Bisa Kukus & Rebus","Pegangan Anti-Panas"],"Panci elektrik round 1.2 liter multifungsi bergagang panjang untuk mie, sup, hotpot, sekaligus mengukus.","Kapasitas:1.2 Liter|Hemat:26%|Warna:Putih / Hijau|Garansi:12 Bulan",["Harga super hemat Rp219 ribu untuk memasak tanpa kompor gas.","Pegangan panjang nyaman dengan 2 level panas.","Tersedia warna putih dan hijau estetik."],"Cuma Rp219 ribu sudah dapat panci listrik serbaguna tanpa kompor gas—bisa rebus mie, sup, dan kukus dimsum!",[["barren-multi","Upgrade ke Barren 3-in-1 untuk fungsi rice cooker lebih lengkap."]],["sero-pump","heyli-rice"]],
 
-    .main-area {
-      flex: 1;
-      margin-left: var(--sidebar-w);
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
+      // === 5. PEMBUAT MINUMAN & CAMILAN (20) ===
+      ["drew-espresso","minuman","Home Barista 15 Bar","Kels Drew Coffee Maker Espresso 1.2L",[["Krem Beige","#DFD3C3","10622844","10622844_1.jpg"]],1599000,1299000,["Tekanan 15 Bar","Steam Milk Frother","Kontrol Suhu NTC"],"Mesin kopi espresso 15 bar (1100W) bergaya retro krem dengan kontrol suhu NTC stabil & milk frother.","Daya:1100W|Tekanan:15 Bar|TangkiAir:1.2 Liter|Garansi:12 Bulan",["Tekanan 15 Bar menghasilkan espresso pekat ber-crema tebal ala kafe.","Steam wand membuat busa susu halus untuk Latte & Cappuccino.","Kontrol suhu NTC + baki penghangat cangkir di atas."],"Pakai Drew Espresso 15 Bar ini jauh lebih hemat daripada jajan kopi kafe tiap hari—sudah ada frother susunya!",[["dixton-oven","Lengkapi Home Cafe Anda dengan Oven 35L untuk pastry & croissant hangat."]],["drew-kettle","drew-toaster"]],
+      ["aicool-ice","minuman","Ice Maker 10 kg","Kels Aicool Ice Maker Portabel 10 kg",[["Putih","#F8FAFC","10620100","10620100_1.jpg"]],1499000,1199000,["Cepat 6–8 Menit","Kapasitas 10 kg/24 Jam","Portabel"],"Mesin pembuat es batu portabel warna putih kapasitas 10 kg per 24 jam menghasilkan es batu peluru segar dalam hitungan menit.","Kapasitas:10 kg / Hari|Tipe:Portable Ice Maker|Hemat:20%|Garansi:12 Bulan",["Es batu jadi dalam hitungan menit tanpa tunggu freezer berjam-jam.","Praktis untuk acara keluarga, BBQ, atau mini bar.","Hemat 20% menjadi Rp1,19 juta."],"Buat yang suka es kopi atau sering ada tamu di rumah, Aicool bikin es batu segar dalam hitungan menit!",[["avelis-disp","Upgrade ke Dispenser Avelis yang menggabungkan air panas/dingin + Ice Maker dalam 1 unit."]],["drew-espresso","darnell-juicer"]],
+      ["drew-toaster","minuman","Retro Toaster Krem","Kels Drew Toaster 2 Slice",[["Krem Beige","#DFD3C3","10622132","10622132_1.jpg"]],599000,599000,["Desain Retro Krem","2 Slot Lebar","Defrost & Reheat"],"Pemanggang roti 2 slot bergaya retro krem beige senada dengan seri Drew Espresso & Kettle, dilengkapi fungsi defrost.","Slot:2 Slice|Seri:Drew Retro|Warna:Krem Beige|Garansi:12 Bulan",["Desain satu seri dengan Drew Espresso & Teko Drew sehingga meja sangat serasi.","Slot lebar muat roti tawar tebal maupun bagel.","Baki remah bawah mudah ditarik & dibersihkan."],"Kalau ambil mesin kopi atau teko Drew, wajib pasangannya Toaster Drew ini biar satu set meja sarapan retro krem!",[["drew-espresso","Pasangkan dengan Mesin Kopi Espresso Drew 15 Bar satu seri."]],["drew-espresso","drew-kettle"]],
+      ["damarie-toaster","minuman","Toaster 2 Slice","Kels Damarie Toaster 2 Slice",[["Putih","#F8FAFC","10622130","10622130_1.jpg"]],499000,499000,["2 Slice Klasik","Warna Putih","Rp499 Ribu"],"Pemanggang roti 2 slot berwarna putih bersih dengan pengaturan tingkat kematangan roti yang presisi.","Slot:2 Slice|Harga:Rp499.000|Warna:Putih|Garansi:12 Bulan",["Warna putih bersih mudah dipadukan dengan peralatan dapur mana saja.","Hasil panggangan renyah merata di kedua sisi roti.","Harga di bawah Rp500 ribu."],"Damarie toaster tampilan putihnya bersih dan simpel untuk sarapan roti panggang setiap hari.",[["drew-toaster","Tambah Rp100 rb untuk seri Drew Toaster dengan aksen retro stainless."]],["drew-kettle","madison-coffee"]],
+      ["harold-coffee","minuman","Digital Coffee 1.5L","Kels Harold Coffee Maker Digital 1.5L",[["Hitam","#1E293B","10564886","10564886_1.jpg"]],599000,479000,["Kapasitas Besar 1.5L","Timer Digital","Hemat 20%"],"Mesin pembuat kopi drip kapasitas besar 1.5 liter (10–12 cangkir) dengan layar digital dan timer seduh otomatis.","Kapasitas:1.5 Liter|Kontrol:Digital Timer|Hemat:20%|Garansi:12 Bulan",["Kapasitas besar 1.5L (hingga 12 cangkir), cocok untuk keluarga besar atau kantor.","Timer digital memungkinkan kopi terseduh otomatis sebelum bangun tidur.","Diskon 20% menjadi Rp479 ribu."],"Harold 1.5L cocok untuk kantor atau keluarga peminum kopi—bisa set timer agar jam 7 pagi kopi sudah jadi otomatis!",[["drew-espresso","Upgrade ke Espresso 15 Bar + Milk Frother seri Drew."]],["harold-toaster","harold-kettle"]],
+      ["harold-kettle","minuman","Kettle Digital 1.5L","Kels Harold Teko Listrik Digital 1.5L",[["Hitam","#1E293B","10564887","10564887_2.jpg"]],529000,423200,["Kontrol Suhu Digital","Kapasitas 1.5L","Hemat 20%"],"Teko listrik digital 1.5 liter dengan tombol pengatur suhu untuk menyeduh susu bayi, teh, dan kopi dengan suhu ideal.","Kapasitas:1.5 Liter|Kontrol:Digital Temp|Hemat:20%|Garansi:12 Bulan",["Pengaturan suhu digital membantu ibu menyeduh susu formula (40–50°C) atau teh hijau (80°C).","Kapasitas lega 1.5 liter dengan bodi hitam elegan.","Hemat 20% menjadi Rp423.200."],"Keunggulan Teko Harold ini suhunya bisa dipilih secara digital—penting banget buat bikin susu anak atau seduh teh!",[["drew-kettle","Alternatif bergaya retro krem dengan termometer analog 1.7L."]],["harold-coffee","harold-toaster"]],
+      ["drew-kettle","minuman","Vintage Thermometer","Kels Drew Teko Listrik 1.7L Termometer",[["Krem Beige","#DFD3C3","10622131","10622131_1.jpg"]],599000,399000,["Termometer Analog","Kapasitas 1.7L","Stainless 304"],"Teko listrik retro krem dengan penunjuk suhu termometer analog, kapasitas besar 1.7 liter, dan filter anti-kerak.","Daya:1850–2200W|Kapasitas:1.7 Liter|Material:Stainless 304|Garansi:12 Bulan",["Termometer analog terintegrasi untuk memantau suhu seduh kopi/teh.","Kapasitas besar 1.7L dengan bodi Stainless Steel 304.","Promo hemat jadi Rp399 ribu."],"Teko Drew ini ada jarum termometer aslinya dan warnanya krem vintage—cantik banget di meja dapur!",[["drew-espresso","Lengkapi koleksi seri Drew Krem dengan Mesin Espresso 15 Bar."]],["drew-toaster","avery-sandwich"]],
+      ["heaton-toaster","minuman","Toaster LCD","Kels Heaton Toaster LCD",[["Hijau","#5F7E72","10453939","10453939_1.jpg"]],599000,399000,["Layar LCD Digital","Hemat 33%","Countdown Timer"],"Pemanggang roti modern warna hijau sage berlayar LCD digital dengan hitung mundur waktu panggangan.","Layar:LCD Digital|Hemat:33%|Garansi:12 Bulan|Warna:Hijau",["Layar LCD menampilkan hitung mundur sisa waktu panggang.","Warna hijau sage estetik dengan bodi kokoh.","Diskon besar 33% menjadi Rp399 ribu."],"Heaton ini ada layar LCD timer-nya dan warnanya hijau estetik—lagi hemat 33% jadi Rp399 ribu!",[["delo-set","Di harga Rp399 rb yang sama, Delo Set berisi Toaster + Coffee Maker sekaligus."]],["harold-kettle","madison-coffee"]],
+      ["delo-set","minuman","Paket Combo 2-in-1","Kels Delo Set Coffee Maker & Toaster",[["Hitam","#111827","10619860","10619860_10.jpg"]],499000,399000,["Isi 2 Alat (Combo)","7 Tingkat Panggang","Cocok Kado"],"Set sarapan lengkap berisi Coffee Maker 500 ml & Pop-up Toaster 2 slot dengan 7 tingkat kematangan & Defrost.","IsiPaket:Coffee Maker + Toaster|Level:7 Tingkat + Defrost|Garansi:12 Bulan|Hemat:20%",["Dua alat langsung dalam 1 boks—populer sebagai hadiah pernikahan/pindahan.","Toaster punya 7 level kematangan + Defrost & Reheat.","Hitungannya hanya Rp199 ribuan per alat."],"Delo Set paling laris untuk kado nikahan atau rumah baru karena Rp399 ribu langsung dapat dua alat!",[["drew-espresso","Upgrade ke Espresso 15 Bar jika mengutamakan kopi kafe dengan susu."]],["naoki-blender","avery-sandwich"]],
+      ["harold-toaster","minuman","Toaster Digital","Kels Harold Toaster Digital",[["Hitam","#1E293B","10564885","10564885_9.jpg"]],459000,367200,["Panel Digital","Hemat 20%","Seri Harold"],"Pemanggang roti digital warna hitam elegan dengan tombol sentuh praktis dan hasil panggangan merata.","Kontrol:Digital|Hemat:20%|Garansi:12 Bulan|Warna:Hitam",["Kontrol digital rapi tanpa tombol mekanis mudah macet.","Cocok disandingkan dengan Harold Coffee Maker & Kettle.","Harga promo Rp367.200."],"Harold Toaster ini tampilannya senada serba hitam digital dengan teko dan coffee maker Harold.",[["delo-set","Tambah Rp32 rb saja untuk dapat paket Toaster + Coffee Maker Delo Set."]],["harold-coffee","harold-kettle"]],
+      ["sola-kettle","minuman","Kettle Keep Warm 1.5L","Kels Sola Teko Listrik Keep Warm 1.5L",[["Hitam","#1E293B","10693320","10693320_1.jpg"]],359000,359000,["Fungsi Keep Warm","Kapasitas 1.5L","Warna Hitam"],"Teko listrik 1.5 liter warna hitam elegan dengan fitur Keep Warm untuk menjaga air tetap hangat lebih lama.","Kapasitas:1.5 Liter|Fitur:Keep Warm|Harga:Rp359.000|Garansi:12 Bulan",["Fitur Keep Warm menjaga air tetap hangat tanpa perlu merebus ulang.","Kapasitas besar 1.5L untuk kebutuhan satu keluarga.","Desain hitam modern."],"Sola beda dengan teko biasa karena ada fitur Keep Warm-nya—air hangat tetap siap sedia di suhu ideal.",[["harold-kettle","Tambah Rp64 rb untuk pengaturan suhu digital pada seri Harold Kettle."]],["avery-sandwich","hexa-rice"]],
+      ["harwin-toaster","minuman","Toaster 2 Slice","Kels Harwin Toaster 2 Slice",[["Putih","#F8FAFC","10196184","10196184_1.jpg"]],359000,359000,["Warna Putih","2 Slot Roti","Rp359 Ribu"],"Pemanggang roti 2 slot warna putih bersih dengan tombol cancel, reheat, serta defrost yang praktis.","Slot:2 Slice|Warna:Putih|Harga:Rp359.000|Garansi:12 Bulan",["Warna putih bersih dan mudah dilap.","Lengkap fungsi dasar Cancel, Reheat, & Defrost.","Harga ekonomis Rp359 ribu."],"Harwin ini toaster 2 slice warna putih dengan tombol lengkap di harga Rp359 ribu.",[["delo-set","Tambah Rp40 rb ke Delo Set untuk dapat Coffee Maker + Toaster."]],["madison-coffee","daven-kettle"]],
+      ["harbey-toaster","minuman","Toaster 2 Slice","Kels Harbey Toaster 2 Slice",[["Hitam","#1E293B","10196181","10196181_1.jpg"]],359000,359000,["Warna Hitam","2 Slot Roti","Rp359 Ribu"],"Pemanggang roti 2 slot berwarna hitam elegan yang kokoh dan tidak mudah terlihat kotor.","Slot:2 Slice|Warna:Hitam|Harga:Rp359.000|Garansi:12 Bulan",["Warna hitam doff elegan cocok dengan dapur modern gelap.","Hasil panggangan roti merata dan renyah.","Ringkas di atas meja makan."],"Untuk yang dapurnya bertema gelap/hitam, seri Harbey ini pas sekali dan harganya Rp359 ribu.",[["delo-set","Alternatif paket combo Toaster + Coffee Maker di Rp399 rb."]],["sola-kettle","naoki-blender"]],
+      ["hayden-toaster","minuman","Toaster 299rb","Kels Hayden Pemanggang Roti",[["Pink","#F4A4B8","10422460","10422460_1.jpg"]],299000,299000,["Rp299 Ribu","Warna Pink Manis","2 Slot Praktis"],"Pemanggang roti pop-up paling terjangkau (Rp299 ribu) warna pink manis untuk sarapan roti bakar cepat.","Slot:2 Slice|Harga:Rp299.000|Warna:Pink|Garansi:12 Bulan",["Pop-up toaster termurah di lini KELS (Rp299 ribu).","Warna pink estetik cocok untuk hadiah atau apartemen.","Kenop tingkat panggang mudah diatur."],"Hayden adalah pop-up toaster paling ekonomis dari KELS di harga Rp299 ribu dengan warna pink cantik!",[["delo-set","Tambah Rp100 rb ke Delo Set untuk sekalian dapat Coffee Maker."]],["daven-kettle","madison-coffee"]],
+      ["sava-kettle","minuman","Stainless 800 ml","Kels Sava Teko Listrik Stainless 800 ml",[["Silver","#CBD5E1","10693321","10693321_1.jpg"]],279000,249000,["800 ml Ringkas","Full Stainless","Auto Shut-Off"],"Teko listrik kompak kapasitas 800 ml berbahan stainless steel untuk merebus air minum cepat dan higienis.","Kapasitas:800 ml|Material:Stainless Steel|Hemat:10%|Garansi:12 Bulan",["Ukuran 800 ml cepat mendidih dan tidak boros air/listrik.","Material stainless steel higienis.","Ideal untuk 1–2 orang atau traveling."],"Sava 800 ml cepat banget mendidihnya karena kapasitasnya pas untuk 2–3 gelas kopi atau teh.",[["sola-kettle","Tambah Rp110 rb untuk kapasitas 1.5L + fitur Keep Warm seri Sola."]],["avery-sandwich","heyli-rice"]],
+      ["madison-coffee","minuman","Drip Coffee 600ml","Kels Madison Coffee Maker 600 ml",[["Hitam","#1F2937","10397039","10397039_1.jpg"]],279000,239000,["Kapasitas 600 ml","600 Watt","Filter Permanen"],"Mesin pembuat kopi drip kapasitas 600 ml (4–6 cangkir) berdaya 600W dengan teko kaca, Keep Warm, & filter permanen.","Daya:600W|Kapasitas:600 ml (4–6 Cup)|Fitur:Keep Warm + Anti-Drip|Garansi:12 Bulan",["Harga ekonomis Rp239 ribu untuk 4–6 cangkir kopi hangat.","Filter nilon permanen cuci ulang—tanpa beli kertas filter.","Anti-drip mencegah kopi menetes saat teko diangkat."],"Madison cuma Rp239 ribu, tinggal tuang bubuk kopi & air langsung jadi 4–6 cangkir kopi hangat!",[["delo-set","Tambah Rp160 rb ke Delo Set untuk dapat Coffee Maker + Pop-up Toaster."]],["avery-sandwich","hayden-toaster"]],
+      ["avery-sandwich","minuman","Sandwich Maker","Kels Avery Sandwich Maker",[["Hitam","#1E293B","10500456","10500456_1.jpg"],["Krem","#E5DBC8","10564151","10564151_1.jpg"],["Hijau","#769480","10564150","10564150_1.jpg"]],249000,199200,["Pelat Anti-Lengket","Cepat 3 Menit","3 Pilihan Warna"],"Pembuat sandwich praktis dengan pelat segitiga pemotong otomatis, lapisan anti-lengket, & lampu indikator.","Daya:750W|Coating:Non-Stick|Hemat:20%|Garansi:12 Bulan",["Membuat sandwich isi keju/telur matang dan terpotong rapi dalam 3 menit.","Pelat anti-lengket cukup dilap tisu setelah dipakai.","Tersedia warna Hitam, Krem, dan Hijau."],"Avery Sandwich Maker cuma Rp199 ribuan, paling praktis buat bikin bekal anak atau sarapan kilat 3 menit!",[["delo-set","Jika ingin sistem pop-up toaster sekaligus pembuat kopi."]],["madison-coffee","daven-kettle"]],
+      ["avery-waffle","minuman","Waffle Maker","Kels Avery Waffle Maker Square",[["Hijau","#769480","10564152","10564152_2.jpg"]],249000,199000,["Cetakan Waffle","Warna Hijau Sage","Anti-Lengket"],"Pembuat waffle persegi warna hijau sage estetik dengan pelat cetakan dalam anti-lengket untuk camilan akhir pekan.","Daya:750W|Bentuk:Square Waffle|Hemat:20%|Garansi:12 Bulan",["Menghasilkan waffle garing di luar dan lembut di dalam.","Warna hijau sage cantik untuk hadiah atau dapur modern.","Mudah disimpan berdiri."],"Untuk bikin waffle hangat bareng anak-anak di akhir pekan, Avery Waffle Hijau ini cuma Rp199 ribu!",[["drew-espresso","Pasangkan camilan waffle hangat dengan kopi espresso rumahan."]],["avery-sandwich","naoki-blender"]],
+      ["avery-pie","minuman","Pie Maker 139rb","Kels Avery Pie Maker",[["Hijau","#769480","10564156","10564156_1.jpg"],["Putih","#F8FAFC","10564155","10564155_1.jpg"]],199000,139300,["Hemat 30%","Rp139 Ribu","Anti-Lengket"],"Pembuat pie dan tart mini elektrik berpelat anti-lengket dengan harga promo super terjangkau Rp139.300.","Tipe:Pie Maker|Hemat:30%|Warna:Hijau / Putih|Garansi:12 Bulan",["Harga promo Rp139.300—paling terjangkau untuk camilan elektrik KELS.","Membuat pie apel, pie susu, atau quiche mini lebih cepat.","Lapisan anti-lengket gampang dibersihkan."],"Avery Pie Maker lagi diskon 30% jadi Rp139 ribuan—bisa bikin pie susu atau pie buah tanpa keluarin oven besar!",[["avery-waffle","Tambah Avery Waffle atau Sandwich Maker untuk variasi sarapan lengkap."]],["avery-waffle","daven-kettle"]],
+      ["daven-kettle","minuman","Kettle 1L 159rb","Kels Daven Teko Listrik 1 Liter 800W",[["Hitam","#1E293B","10534413","10534413_1.jpg"],["Putih","#F8FAFC","10534412","10534412_1.jpg"]],219000,159000,["Rp159 Ribu","800W Stainless","Auto Shut-Off"],"Ketel listrik 1 liter berdaya 800W dengan interior stainless steel food-grade, alas 360°, & mati otomatis.","Daya:800W|Kapasitas:1 Liter|Interior:Stainless Steel|Garansi:12 Bulan",["Harga terbaik Rp159 ribu (best-value add-on di toko).","Interior stainless steel aman tanpa bau plastik.","Proteksi mati otomatis saat mendidih/kering."],"Cuma Rp159 ribu sudah dapat teko listrik 1 liter yang dalamnya stainless steel dan mati otomatis!",[["drew-kettle","Upgrade ke 1.7L + Termometer Analog Vintage seri Drew."]],["avery-sandwich","heyli-rice"]],
+
+      // === 6. BLENDER & MIXER (14) ===
+      ["darnell-juicer","blender","Cold Press Slow Juicer","Kels Darnell Slow Juicer 150W",[["Hitam","#1E293B","10596843","10596843_1.jpg"]],1899000,1709100,["Slow Press 150W","Nutrisi Utuh","Wadah 400 ml"],"Slow juicer kecepatan rendah 150W memeras buah & sayur tanpa panas pisau sehingga vitamin & enzim tetap utuh.","Daya:150W|Wadah:400 ml|Metode:Cold Press|Garansi:12 Bulan",["Meminimalkan oksidasi—jus tidak cepat terpisah dan vitamin terjaga.","Menghasilkan sari jus murni tanpa ampas dengan suara halus 150W.","Ideal untuk jus sayuran hijau & buah keras."],"Darnell Slow Juicer memeras pelan tanpa panas pisau sehingga vitaminnya tidak rusak dan ampas langsung terpisah!",[["cosvo-disp","Lengkapi ekosistem gaya hidup sehat dengan air bebas mikroplastik Cosvo."]],["hivo-rice","trevo-af"]],
+      ["belvy-blender","blender","Silent Blender 1.1L","Kels Belvy Blender Multifungsi Silent 1.1L",[["Putih / Krem","#E8E2D5","10708621","10708621_1.jpg"]],1199000,1079100,["Penutup Peredam Suara","Digital Preset","Kapasitas 1.1L"],"Blender multifungsi modern dengan tudung peredam suara (Silent Cover) untuk smoothies & sup halus tanpa bising.","Kapasitas:1.1 Liter|Fitur:Soundproof Shield + Digital|Hemat:10%|Garansi:12 Bulan",["Tudung akrilik peredam suara—nge-blender pagi tidak membangunkan keluarga.","Panel digital multifungsi untuk jus, smoothies, hingga kacang-kacangan.","Desain premium minimalis."],"Belvy spesial karena ada tudung peredam suaranya—pagi-pagi bikin smoothies tidak berisik!",[["darnell-juicer","Jika ingin jus buah/sayur murni tanpa ampas dengan metode cold press."]],["hexa-rice","drew-espresso"]],
+      ["darrel-mixer","blender","Stand Mixer 3.5L","Kels Darrel Stand Mixer 3.5 Liter",[["Putih","#F8FAFC","10572617","10572617_1.jpg"]],1199000,999000,["12 Kecepatan","Bowl Stainless 3.5L","3 Mata Pengocok"],"Stand mixer kapasitas mangkuk stainless steel 3.5 liter dengan 12 tingkat kecepatan dan 3 pengocok.","Daya:300W|Kapasitas:3.5 Liter|Kecepatan:12 Level + Bowl Putar|Garansi:12 Bulan",["12 tingkat kecepatan presisi untuk putih telur hingga adonan roti.","Mangkuk stainless 3.5L berputar otomatis agar adonan rata tanpa pegal.","Lengkap 3 mata pengocok dengan daya 300W."],"Darrel Stand Mixer mangkuk stainless-nya 3.5L berputar otomatis dengan 12 kecepatan—promo Rp999 ribu!",[["dixton-oven","Pasangan wajib baking: Mixer Darrel + Oven Dixton 35L."]],["dixton-oven","dawn-oven"]],
+      ["nada-blender","blender","Set Lengkap 6 Pcs","Kels Nada Mini Blender 220W Set 6 Pcs",[["Gold","#B69354","10177398","10177398_1.jpg"]],629000,499000,["Set 6 Pcs","220 Watt","Warna Gold Mewah"],"Set mini blender multifungsi warna gold elegan berisi 6 aksesori untuk blender, chopper bumbu, & wadah saji.","Daya:220W|IsiSet:6 Pcs Lengkap|Hemat:20%|Garansi:12 Bulan",["Satu set berisi 6 bagian lengkap untuk jus sekaligus giling bumbu & chopper.","Daya ringan 220W dan hemat ruang kabinet.","Finishing Gold tampil mewah."],"Nada Set 6 Pcs praktis banget—1 set sudah dapat wadah jus, chopper, dan tutup simpan di Rp499 ribu!",[["belvy-blender","Upgrade ke Blender Silent 1.1L Digital seri Belvy."]],["landen-af","havana-rice"]],
+      ["nova-blender","blender","Set 6 Pcs Merah/Hitam","Kels Nova Mini Blender 220W Set 6 Pcs",[["Merah / Hitam","#991B1B","10152400","10152400_1.jpg"]],629000,499000,["Set 6 Pcs","220 Watt","Hemat 20%"],"Alternatif desain elegan seri Nova Mini Blender 220W Set 6 Pcs lengkap dengan pisau blender & chopper.","Daya:220W|IsiSet:6 Pcs|Hemat:20%|Garansi:12 Bulan",["6 aksesori lengkap untuk kebutuhan dapur harian.","Warna merah/hitam tegas dan tahan noda kunyit/cabai.","Diskon 20% menjadi Rp499 ribu."],"Nova sama lengkapnya isi 6 pcs dengan warna gelap yang tidak mudah bernoda saat giling kunyit atau cabai.",[["davon-blender","Jika butuh kapasitas tabung besar 1.5 Liter 600W."]],["baxter-af","hexa-rice"]],
+      ["davon-blender","blender","600W Set 4 Pcs","Kels Davon Multi Blender 1.5L 600W Set 4",[["Putih","#F8FAFC","10540744","10540744_1.jpg"]],629000,459000,["Tenaga Kuat 600W","Kapasitas 1.5L","Set 4 Pcs"],"Blender multifungsi bertenaga besar 600W kapasitas 1.5 liter dilengkapi set 4 pcs (jus, chopper, dry mill).","Daya:600W|Kapasitas:1.5 Liter|IsiSet:4 Pcs|Garansi:12 Bulan",["Motor paling bertenaga 600W di kelas Rp400 ribuan—hancurkan es & bumbu keras.","Tabung besar 1.5L plus chopper & dry mill dalam 1 paket.","Hemat 27% menjadi Rp459 ribu."],"Davon tenaganya paling besar (600W) dan tabungnya 1.5L plus dapat 4 pcs wadah di harga Rp459 ribu!",[["belvy-blender","Upgrade ke seri Silent Cover Digital Belvy."]],["weldon-35","lane-af"]],
+      ["deon-blender","blender","Blender 1.5L 500W","Kels Deon Blender 1.5L 500W",[["Hitam / Silver","#334155","10540748","10540748_1.jpg"]],499000,399000,["Kapasitas 1.5L","500 Watt","Hemat 20%"],"Blender keluarga 1.5 liter berdaya 500W warna hitam-silver dengan mata pisau tajam untuk jus & bumbu.","Daya:500W|Kapasitas:1.5 Liter|Hemat:20%|Garansi:12 Bulan",["Kapasitas 1.5L untuk porsi keluarga di bawah Rp400 ribu.","Motor 500W kuat menghaluskan es batu kecil dan buah beku.","Desain hitam-silver kokoh."],"Deon 1.5L ini blender keluarga ukuran penuh 500 Watt di harga promo Rp399 ribu.",[["davon-blender","Tambah Rp60 rb untuk tenaga 600W & set 4 pcs termasuk chopper."]],["rosegold-18","dayton-oven"]],
+      ["duxan-blender","blender","Set 2 Pcs 500W","Kels Duxan Blender 1 Liter 500W Set 2",[["Hijau / Putih","#5F7E72","10669266","10669266_1.jpg"]],499000,399000,["Motor Kuat 500W","Wadah Jus + Bumbu","2 Kecepatan + Pulse"],"Blender dapur 1 liter berdaya 500W dengan 2 wadah terpisah (tabung jus 1L + penggiling bumbu kering).","Daya:500W|Kapasitas:1L + Dry Mill|Kecepatan:2 Speed + Pulse|Garansi:12 Bulan",["Tenaga besar 500W dengan 2 wadah terpisah agar jus buah tidak bau bawang.","Desain hijau sage modern & segar.","Hemat 20% menjadi Rp399 ribu."],"Duxan motornya 500W dan sudah dapat dua wadah: 1 liter untuk jus plus dry mill untuk bumbu!",[["davon-blender","Tambah Rp60 rb untuk kapasitas 1.5L + 600W + set 4 pcs."]],["hexa-rice","landen-af"]],
+      ["denzel-blender","blender","Single 600 ml 320W","Kels Denzel Single Blender 600 ml 320W",[["Hitam","#1E293B","10572613","10572613_1.jpg"]],419000,349000,["Botol 600 ml","320 Watt","Langsung Bawa"],"Single blender 320W dengan botol minum besar 600 ml—blender langsung di botol lalu tutup dan bawa.","Daya:320W|Kapasitas:600 ml|Tipe:Personal Bottle Blender|Garansi:12 Bulan",["Kapasitas botol minum besar 600 ml.","Daya listrik 320W lebih bertenaga daripada blender baterai USB.","Praktis tanpa pindah wadah."],"Denzel pakai colokan listrik 320W jadi lebih kuat buat es batu, botolnya 600 ml langsung ditenteng!",[["duxan-blender","Tambah Rp50 rb untuk blender dapur 1L + penggiling bumbu 500W."]],["leia-gun","avery-sandwich"]],
+      ["darrin-juicer","blender","Citrus Juicer","Kels Darrin Citrus Juicer",[["Putih","#F8FAFC","10572631","10572631_1.jpg"]],419000,299000,["Peras Jeruk Otomatis","Hemat 28%","Praktis Bersih"],"Pemeras jeruk elektrik otomatis KELS warna putih mengekstrak sari jeruk, lemon, dan jeruk nipis maksimal.","Tipe:Electric Citrus Juicer|Warna:Putih|Hemat:28%|Garansi:12 Bulan",["Memeras sari jeruk hingga tetes terakhir tanpa tangan pegal.","Saringan langsung memisahkan biji dan bulir kasar.","Harga promo Rp299 ribu."],"Buat yang rutin minum perasan jeruk murni atau lemon hangat tiap pagi, Darrin tinggal tekan langsung terperas!",[["darnell-juicer","Upgrade ke Slow Juicer Darnell jika ingin memeras apel, wortel, & sayuran hijau."]],["daven-kettle","hivo-rice"]],
+      ["daily-600","blender","Daily Portable 600ml","Kels Blender Portable Daily 600 ml 300W",[["Hijau","#6B8E78","10569189","10569189_1.jpg"],["Putih","#F8FAFC","10569187","10569187_1.jpg"]],369000,299000,["600 ml 300W","2 Pilihan Warna","Rp299 Ribu"],"Blender harian praktis berkapasitas 600 ml (300W) pilihan warna hijau dan putih di bawah Rp300 ribu.","Daya:300W|Kapasitas:600 ml|Hemat:19%|Garansi:12 Bulan",["Harga promo Rp299 ribu untuk kapasitas 600 ml bertenaga 300W.","Tersedia warna hijau sage dan putih.","Mudah dibersihkan setelah dipakai."],"Blender Daily 600ml solusi praktis di bawah Rp300 ribu untuk bikin jus atau protein shake harian!",[["duxan-blender","Tambah Rp100 rb untuk kapasitas 1L + penggiling bumbu 500W."]],["heyli-rice","avery-waffle"]],
+      ["delly-mixer","blender","Hand Mixer 300W","Kels Delly Hand Mixer 300W",[["Putih","#F8FAFC","10596842","10596842_1.jpg"]],219000,219000,["Motor 300W","Ringan Digenggam","Rp219 Ribu"],"Hand mixer elektrik bertenaga 300W yang ringan untuk mengocok telur, krim kocok, & adonan bolu ringan.","Daya:300W|Tipe:Hand Mixer|Harga:Rp219.000|Garansi:12 Bulan",["Harga sangat ekonomis Rp219 ribu untuk belajar bikin kue.","Motor 300W bertenaga namun tetap ringan di tangan.","Pengocok & pengait adonan mudah dilepas."],"Untuk yang sesekali bikin bolu atau kocok whipped cream tanpa makan tempat, Hand Mixer Delly cuma Rp219 ribu!",[["darrel-mixer","Upgrade ke Stand Mixer Darrel 3.5L jika sering bikin adonan roti/kue."]],["darryl-oven","bestly-oven"]],
+      ["naoki-blender","blender","Portable USB 380ml","Kels Naoki Blender Portabel 380 ml",[["Putih","#F8FAFC","10375650","10375650_1.jpg"],["Pink","#F4A4B8","10399664","10399664_2.jpg"]],269000,219000,["Baterai 2000mAh","6 Mata Pisau 304","Bebas BPA"],"Blender portabel 380 ml ringan baterai isi ulang USB 2000 mAh, 6 mata pisau stainless 304, & bebas BPA.","Kapasitas:380 ml|Baterai:2000 mAh (USB)|Pisau:6 Bilah SS 304|Garansi:12 Bulan",["Bisa nge-blender tanpa colokan di kantor, mobil, atau gym.","6 mata pisau SS 304 kuat menghaluskan buah & es kecil.","Material bebas BPA + sensor pengaman magnetik."],"Naoki cukup dicas pakai USB—bikin smoothies segar langsung dari botolnya di meja kerja atau habis gym!",[["daily-600","Tambah Rp80 rb untuk kapasitas 600 ml bertenaga listrik 300W."]],["heyli-rice","chiba-vac"]],
+      ["daily-350","blender","Daily Mini 179rb","Kels Daily Blender 350 ml 150W",[["Putih","#F8FAFC","10540745","10540745_1.jpg"]],299000,179000,["Rp179 Ribu","Hemat 40%","350 ml 150W"],"Blender mini harian 350 ml (150W) warna putih paling terjangkau di seri KELS (Hemat 40%).","Daya:150W|Kapasitas:350 ml|Hemat:40%|Garansi:12 Bulan",["Harga promo paling ekonomis Rp179 ribu (hemat 40%).","Daya super ringan 150W, cocok untuk kos atau MPASI bayi.","Ukuran mini mudah dicuci & disimpan."],"Ini blender KELS paling hemat—cuma Rp179 ribu sudah dapat blender 350 ml bergaransi resmi!",[["naoki-blender","Tambah Rp40 rb untuk versi baterai rechargeable tanpa kabel seri Naoki."]],["heyli-rice","haven-pot"]]
+    ];
+
+    const PRODUCTS = RAW.map(([id, section, badge, name, colorsArr, priceOrig, priceNow, tags, desc, specsStr, advantages, salesPitch, upRaw, crossIds]) => {
+      const discount = priceOrig > priceNow ? Math.round(((priceOrig - priceNow) / priceOrig) * 100) : 0;
+      const colors = colorsArr.map(([cName, hex, cSku, cFile]) => ({ name: cName, hex, sku: cSku, img: rr(cFile) }));
+      const specs = {};
+      specsStr.split("|").forEach((kv) => { const [k, ...v] = kv.split(":"); if (k) specs[k.trim()] = v.join(":").trim(); });
+      return {
+        id, section, badge, sku: colors[0].sku, name, colorLabel: colors[0].name, colors, img: colors[0].img,
+        priceOrig, priceNow, discount, tags, desc, specs, advantages, salesPitch,
+        upsell: (upRaw || []).map(([tid, why]) => ({ targetId: tid, reason: why })),
+        crossIds: crossIds || []
+      };
+    });
+
+    const getProductById = (id) => PRODUCTS.find((p) => p.id === id);
+    const getProductBySku = (sku) => PRODUCTS.find((p) => String(p.sku) === String(sku) || p.colors.some((c) => String(c.sku) === String(sku)));
+
+    function buildRecommendations() {
+      PRODUCTS.forEach((p) => {
+        if (!Array.isArray(p.upsell)) p.upsell = [];
+        p.upsell = p.upsell.map((u) => {
+          const t = getProductById(u.targetId);
+          return t ? { targetId: u.targetId, reason: u.reason, script: u.script || `Kalau Kakak butuh ${u.reason.toLowerCase().replace(/\.$/, "")}, boleh pertimbangkan ${t.name} (${formatRp(t.priceNow)}).` } : null;
+        }).filter(Boolean);
+
+        p.crossSell = (p.crossIds || []).map((cid) => {
+          const t = getProductById(cid);
+          if (!t) return null;
+          return {
+            targetId: cid,
+            reason: `Melengkapi pemakaian ${p.name} dengan ${t.name} (${t.tags[0] || t.badge}).`,
+            script: `Sekalian pasangkan dengan ${t.name} (${formatRp(t.priceNow)}) agar fungsi dan gaya hidup di rumah makin lengkap, Kak!`
+          };
+        }).filter(Boolean);
+      });
+    }
+    buildRecommendations();
+
+    let activeCategory = "all", searchQuery = "", sortBy = "default", selectedColors = {}, bundleIds = [];
+
+    function renderCategoryTabs() {
+      const tabsEl = document.getElementById("categoryTabs");
+      if (!tabsEl) return;
+      const allBtn = `<button class="pill-tab ${activeCategory === "all" ? "active" : ""}" data-cat="all">Semua (${PRODUCTS.length})</button>`;
+      const secBtns = SECTIONS.map((s) => `<button class="pill-tab ${activeCategory === s.id ? "active" : ""}" data-cat="${s.id}">${s.label} (${PRODUCTS.filter((p) => p.section === s.id).length})</button>`).join("");
+      tabsEl.innerHTML = allBtn + secBtns;
     }
 
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-    .mobile-menu-btn {
-      display: none;
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--navy);
-      font-size: 18px;
-      cursor: pointer;
-      align-items: center;
-      justify-content: center;
-    }
-    .breadcrumb {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .topbar-title {
-      font-family: 'Playfair Display', serif;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--navy);
-      line-height: 1.2;
-    }
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .admin-user-chip {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 5px 12px 5px 6px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-canvas);
-    }
-    .admin-avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--navy);
-      color: #FFFFFF;
-      font-size: 12px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .admin-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .admin-user-meta {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.2;
-    }
-    .admin-user-name { font-size: 12.5px; font-weight: 700; color: var(--navy); }
-    .admin-user-email { font-size: 11px; color: var(--text-muted); }
+    function renderCatalog() {
+      const container = document.getElementById("sectionsContainer");
+      if (!container) return;
+      const q = searchQuery.trim().toLowerCase();
+      let filtered = PRODUCTS.filter((p) => {
+        if (activeCategory !== "all" && p.section !== activeCategory) return false;
+        if (!q) return true;
+        return `${p.name} ${p.sku} ${p.badge} ${p.desc} ${p.tags.join(" ")} ${p.colors.map((c) => c.sku + " " + c.name).join(" ")}`.toLowerCase().includes(q);
+      });
 
-    .workspace {
-      padding: 24px;
-      max-width: 1360px;
-      width: 100%;
-      margin: 0 auto;
+      if (sortBy === "price-asc") filtered.sort((a, b) => a.priceNow - b.priceNow);
+      else if (sortBy === "price-desc") filtered.sort((a, b) => b.priceNow - a.priceNow);
+      else if (sortBy === "promo-desc") filtered.sort((a, b) => b.discount - a.discount);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state"><h3 style="color:var(--navy);margin-bottom:6px;">Produk tidak ditemukan</h3><p>Coba kata kunci lain (misal: <em>Low Sugar, 3D, Vacuum, Espresso, 35L, Setrika</em>) atau pilih "Semua".</p></div>`;
+        return;
+      }
+
+      let html = "";
+      SECTIONS.forEach((sec) => {
+        if (activeCategory !== "all" && activeCategory !== sec.id) return;
+        const items = filtered.filter((p) => p.section === sec.id);
+        if (items.length === 0) return;
+        html += `
+          <section class="category-section" id="sec-${sec.id}">
+            <div class="section-header">
+              <div><span class="section-badge">${sec.badge} (${items.length} Produk)</span><h3 class="section-title">${sec.title}</h3></div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+                <a class="section-link" href="${sec.url}" target="_blank" rel="noopener">Lihat Kategori di Ruparupa &#8599;</a>
+                <div class="section-tip">${sec.tip}</div>
+              </div>
+            </div>
+            <div class="product-grid">${items.map((p) => renderCard(p)).join("")}</div>
+          </section>`;
+      });
+      container.innerHTML = html;
     }
 
-    /* BUTTONS */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 9px 16px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
-      white-space: nowrap;
-    }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--navy); color: #FFFFFF; }
-    .btn-primary:hover:not(:disabled) { background: var(--navy-muted); }
-    .btn-green { background: var(--green); color: #FFFFFF; }
-    .btn-green:hover:not(:disabled) { background: var(--green-dark); }
-    .btn-outline { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
-    .btn-outline:hover:not(:disabled) { background: var(--bg-canvas); border-color: var(--navy); }
-    .btn-danger { background: var(--red-soft); color: var(--red-dark); border-color: #FECACA; }
-    .btn-danger:hover:not(:disabled) { background: #FECACA; }
-    .btn-danger-solid { background: var(--red); color: #FFFFFF; }
-    .btn-danger-solid:hover:not(:disabled) { background: var(--red-dark); }
-    .btn-amber { background: var(--amber-soft); color: #92400E; border-color: #FDE68A; }
-    .btn-amber:hover:not(:disabled) { background: #FDE68A; }
-    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+    function renderCard(p) {
+      const colorIdx = selectedColors[p.id] || 0;
+      const activeVar = p.colors[colorIdx] || p.colors[0];
+      const mediaHtml = activeVar.img
+        ? `<img src="${activeVar.img}" alt="${esc(p.name)} - ${esc(activeVar.name)}" data-name="${esc(p.name)}" data-sku="${esc(activeVar.sku)}" data-mode="card" loading="lazy" onerror="handleBrokenImg(this)" />`
+        : renderPlaceholderHtml(p.name, activeVar.sku, "card");
 
-    /* CARDS & PANELS */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-    .card-title {
-      font-family: 'Playfair Display', serif;
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--navy);
-    }
-    .card-sub {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 2px;
+      return `
+        <article class="product-card" data-id="${p.id}">
+          <div class="card-img-wrap">
+            <span class="badge-cat">${esc(p.badge)}</span>
+            ${p.discount > 0 ? `<span class="badge-promo">Hemat ${p.discount}%</span>` : ""}
+            ${mediaHtml}
+          </div>
+          <div class="card-body">
+            <div class="card-meta">SKU: ${esc(activeVar.sku)} &bull; Warna: ${esc(activeVar.name)}</div>
+            <h4 class="card-title">${esc(p.name)}</h4>
+            <div class="swatch-row">
+              <span>Warna:</span>
+              ${p.colors.map((c, idx) => `<button class="swatch-dot ${idx === colorIdx ? "active" : ""}" style="background:${c.hex}" title="${esc(c.name)}" onclick="selectColor('${p.id}',${idx})"></button>`).join("")}
+            </div>
+            <div class="feature-pills">${p.tags.map((t) => `<span class="feature-pill">${esc(t)}</span>`).join("")}</div>
+            <p class="card-desc">${esc(p.desc)}</p>
+            <div class="sales-hint-strip">
+              ${p.upsell.length ? `<span class="hint-chip hint-upsell">&#8599; ${p.upsell.length} Upsell</span>` : ""}
+              ${p.crossSell.length ? `<span class="hint-chip hint-cross">&#8853; ${p.crossSell.length} Cross-Sell</span>` : ""}
+            </div>
+            <div class="card-footer">
+              <div>
+                ${p.discount > 0 ? `<div class="price-orig">${formatRp(p.priceOrig)}</div>` : ""}
+                <div class="price-now">${p.priceNow > 0 ? formatRp(p.priceNow) : "Cek Harga Toko"}</div>
+              </div>
+              <button class="btn-detail" onclick="openProductModal('${p.id}')">Detail &amp; Upsell</button>
+            </div>
+          </div>
+        </article>`;
     }
 
-    /* KPI GRID */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .kpi-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .kpi-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 30px;
-      font-weight: 700;
-      color: var(--navy);
-      line-height: 1.1;
-      font-variant-numeric: tabular-nums;
-    }
-    .kpi-meta {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    function selectColor(productId, idx) { selectedColors[productId] = idx; renderCatalog(); }
+
+    function openProductModal(productId) {
+      const p = getProductById(productId);
+      if (!p) return;
+      bundleIds = [p.id];
+      const sec = SECTIONS.find((s) => s.id === p.section);
+      const colorIdx = selectedColors[p.id] || 0;
+      const activeVar = p.colors[colorIdx] || p.colors[0];
+
+      document.getElementById("modalTopCat").textContent = `${sec ? sec.title : "KELS"} • PRODUCT KNOWLEDGE & UPSELL ENGINE`;
+      const specsHtml = Object.entries(p.specs).map(([k, v]) => `<div class="spec-item"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join("");
+      const modalMediaHtml = activeVar.img
+        ? `<img src="${activeVar.img}" alt="${esc(p.name)}" data-name="${esc(p.name)}" data-sku="${esc(activeVar.sku)}" data-mode="modal" onerror="handleBrokenImg(this)" />`
+        : renderPlaceholderHtml(p.name, activeVar.sku, "modal");
+
+      const buildRecCard = (rec, isUpsell) => {
+        const t = getProductById(rec.targetId);
+        if (!t) return "";
+        const tv = t.colors[0];
+        const thumbHtml = tv.img
+          ? `<img class="rec-thumb" src="${tv.img}" alt="${esc(t.name)}" data-name="${esc(t.name)}" data-sku="${esc(tv.sku)}" data-mode="thumb" onerror="handleBrokenImg(this)" />`
+          : renderPlaceholderHtml(t.name, tv.sku, "thumb");
+        const diff = t.priceNow - p.priceNow;
+        const subLine = isUpsell
+          ? `<div class="rec-diff">${diff > 0 ? `Selisih Naik: +${formatRp(diff)}` : diff < 0 ? `Lebih Hemat: ${formatRp(Math.abs(diff))}` : "Harga Setara (Beda Fokus Fitur)"}</div>`
+          : `<div class="rec-diff" style="color:var(--green);">SKU: ${esc(tv.sku)}${t.discount > 0 ? ` • Hemat ${t.discount}%` : ""}</div>`;
+        return `
+          <div class="rec-card">
+            <div class="rec-top">
+              ${thumbHtml}
+              <div class="rec-info">
+                <div class="rec-name">${esc(t.name)}</div>
+                <div class="rec-price">${t.priceNow > 0 ? formatRp(t.priceNow) : "Cek Harga Toko"} ${t.discount > 0 ? `<span style="font-size:11px;color:#94A3B8;text-decoration:line-through;font-weight:500;">${formatRp(t.priceOrig)}</span>` : ""}</div>
+                ${subLine}
+              </div>
+            </div>
+            <div class="rec-reason"><strong>${isUpsell ? "Kenapa Upsell" : "Alasan Bundling"}:</strong> ${esc(rec.reason)}</div>
+            <div class="rec-script"><strong>Skrip Sales:</strong> "${esc(rec.script)}"</div>
+            <div class="rec-actions">
+              <button class="btn-mini" onclick="openProductModal('${t.id}')">Lihat Detail &#8594;</button>
+              <button class="btn-mini" data-bundle-btn="${t.id}" onclick="toggleBundle('${t.id}')">+ Tambah ke Paket</button>
+            </div>
+          </div>`;
+      };
+
+      document.getElementById("modalBody").innerHTML = `
+        <div class="modal-main-grid">
+          <div class="modal-img-box">
+            <span class="badge-cat">${esc(p.badge)}</span>
+            ${p.discount > 0 ? `<span class="badge-promo">Hemat ${p.discount}%</span>` : ""}
+            ${modalMediaHtml}
+          </div>
+          <div>
+            <div class="modal-sku">SKU: ${esc(activeVar.sku)} &bull; Varian: ${esc(activeVar.name)}</div>
+            <h2 class="modal-title">${esc(p.name)}</h2>
+            <div class="modal-price-row">
+              <span class="modal-price-now">${p.priceNow > 0 ? formatRp(p.priceNow) : "Cek Harga Toko"}</span>
+              ${p.discount > 0 ? `<span class="modal-price-orig">${formatRp(p.priceOrig)}</span><span class="modal-promo-tag">Hemat ${p.discount}%</span>` : ""}
+            </div>
+            <div class="fab-box">
+              <h4>Keunggulan Utama Produk (Selling Points)</h4>
+              <ul class="fab-list">${p.advantages.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
+            </div>
+            <div class="specs-grid">${specsHtml}</div>
+            <div class="pitch-quote"><strong>Contoh Kalimat Pembuka Sales:</strong><br/>"${esc(p.salesPitch)}"</div>
+          </div>
+        </div>
+        <div class="engine-grid">
+          <div class="engine-panel upsell-panel">
+            <div class="engine-head"><h3 class="engine-title">Peluang UPSELLING</h3><span class="engine-badge up">Naik Kelas / Upgrade</span></div>
+            ${p.upsell.map((u) => buildRecCard(u, true)).join("") || `<p style="font-size:13px;color:var(--text-muted);">Produk ini merupakan tier unggulan di kelasnya. Fokuskan ke Cross-Selling pelengkap.</p>`}
+          </div>
+          <div class="engine-panel cross-panel">
+            <div class="engine-head"><h3 class="engine-title">Rekomendasi CROSS-SELLING</h3><span class="engine-badge cross">Bundling Pelengkap</span></div>
+            ${p.crossSell.map((c) => buildRecCard(c, false)).join("") || `<p style="font-size:13px;color:var(--text-muted);">Tambahkan produk pelengkap KELS lintas kategori sesuai kebutuhan customer.</p>`}
+          </div>
+        </div>
+        <div class="bundle-bar">
+          <div class="bundle-summary">
+            <small>Simulasi Paket Penawaran Customer (Main + Cross/Upsell)</small>
+            <div class="bundle-total" id="bundleTotalVal">${p.priceNow > 0 ? formatRp(p.priceNow) : "Cek Harga Toko"}</div>
+            <div class="bundle-items-txt" id="bundleItemsText">1 Produk: ${esc(p.name)}</div>
+          </div>
+          <button class="btn-green" id="copyWaBtn" onclick="copyBundleWa()">Salin Penawaran WA ke Customer</button>
+        </div>`;
+
+      const modal = document.getElementById("productModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
     }
 
-    /* BANNERS & BADGES */
-    .alert-banner {
-      border-radius: var(--radius-md);
-      padding: 14px 18px;
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-      font-size: 13.5px;
-    }
-    .alert-banner.warn { background: var(--amber-soft); border-color: #FCD34D; color: #78350F; }
-    .alert-banner.info { background: var(--blue-soft); border-color: #BFDBFE; color: #1E3A8A; }
-    .alert-banner.ok { background: var(--green-soft); border-color: #BBF7D0; color: #14532D; }
-    .alert-banner.err { background: var(--red-soft); border-color: #FECACA; color: #7F1D1D; }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .badge-green { background: var(--green-soft); color: #166534; }
-    .badge-amber { background: var(--amber-soft); color: #92400E; }
-    .badge-red { background: var(--red-soft); color: #991B1B; }
-    .badge-navy { background: #E2E8F0; color: var(--navy); }
-    .badge-gold { background: var(--gold-soft); color: var(--gold); }
-
-    /* TOOLBAR & INPUTS */
-    .toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-    .toolbar-filters {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      flex: 1;
-    }
-    .input, .select, .textarea {
-      border: 1px solid var(--border-strong);
-      background: #FCFBF8;
-      border-radius: 9px;
-      padding: 9px 12px;
-      font-size: 13.5px;
-      color: var(--text-main);
-      outline: none;
-      transition: border-color 0.15s, background-color 0.15s;
-    }
-    .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--navy);
-      background: #FFFFFF;
-    }
-    .search-box {
-      min-width: 240px;
-      flex: 1;
-      max-width: 360px;
+    function toggleBundle(id) {
+      const idx = bundleIds.indexOf(id);
+      const btns = document.querySelectorAll(`[data-bundle-btn="${id}"]`);
+      if (idx === -1) {
+        bundleIds.push(id);
+        btns.forEach((b) => { b.classList.add("selected"); b.textContent = "✓ Masuk Paket"; });
+      } else {
+        bundleIds.splice(idx, 1);
+        btns.forEach((b) => { b.classList.remove("selected"); b.textContent = "+ Tambah ke Paket"; });
+      }
+      updateBundleBar();
     }
 
-    /* TABLES */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th {
-      background: var(--bg-soft);
-      color: var(--navy);
-      font-size: 11.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      text-align: left;
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-    td {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-    tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover { background: #FCFBF8; }
-
-    .thumb-box {
-      width: 48px;
-      height: 48px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      position: relative;
-    }
-    .thumb-box.broken {
-      border-color: var(--red);
-      background: var(--red-soft);
-    }
-    .thumb-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 3px;
-    }
-    .thumb-missing-txt {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--red-dark);
-      text-align: center;
-      line-height: 1.1;
-      padding: 4px;
+    function updateBundleBar() {
+      const items = bundleIds.map(getProductById).filter(Boolean);
+      const total = items.reduce((s, i) => s + (i.priceNow || 0), 0);
+      const orig = items.reduce((s, i) => s + (i.priceOrig || 0), 0);
+      const saved = orig - total;
+      document.getElementById("bundleTotalVal").innerHTML = `${formatRp(total)} ${saved > 0 ? `<span style="font-size:13px;font-weight:600;color:#86EFAC;">(Total Hemat ${formatRp(saved)})</span>` : ""}`;
+      document.getElementById("bundleItemsText").textContent = `${items.length} Produk: ${items.map((i) => i.name).join(" + ")}`;
     }
 
-    /* PRODUCT FORM */
-    .form-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .field-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--navy);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .field-hint {
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-    .form-section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    .form-section-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--navy);
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+    function copyBundleWa() {
+      const items = bundleIds.map(getProductById).filter(Boolean);
+      const total = items.reduce((s, i) => s + (i.priceNow || 0), 0);
+      const orig = items.reduce((s, i) => s + (i.priceOrig || 0), 0);
+      const lines = [
+        "Halo Kak, berikut rekomendasi paket produk KELS pilihan dari Informa Electronics Alam Sutera:",
+        "",
+        ...items.map((it, i) => `${i + 1}. *${it.name}* (SKU: ${it.sku}) — ${it.priceNow > 0 ? formatRp(it.priceNow) : "Cek Harga Toko"}${it.discount > 0 ? ` (normal ${formatRp(it.priceOrig)})` : ""}`),
+        "",
+        `*Total Estimasi Paket: ${formatRp(total)}*${orig > total ? ` (Hemat ${formatRp(orig - total)}!)` : ""}`,
+        "Sudah bergaransi resmi & bisa dicoba/dikonsultasikan langsung di toko kami. Kabari jika ingin saya siapkan unitnya ya Kak!"
+      ].join("\n");
+
+      const btn = document.getElementById("copyWaBtn");
+      const showCopied = () => { btn.textContent = "✓ Skrip WA Tersalin!"; setTimeout(() => { btn.textContent = "Salin Penawaran WA ke Customer"; }, 2200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines).then(showCopied).catch(() => fallbackCopy(lines, showCopied));
+      } else {
+        fallbackCopy(lines, showCopied);
+      }
     }
 
-    .dynamic-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .dynamic-row {
-      display: grid;
-      gap: 10px;
-      align-items: center;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-canvas);
-    }
-    .variant-row { grid-template-columns: 1.3fr 140px 1fr auto; }
-    .spec-row { grid-template-columns: 1fr 1.5fr auto; }
-    .fab-row { grid-template-columns: 1fr auto; }
-    .upsell-row { grid-template-columns: 1fr 1fr 1.2fr auto; align-items: start; }
-
-    .color-pick-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .color-pick-wrap input[type="color"] {
-      width: 34px;
-      height: 34px;
-      border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      padding: 2px;
-      background: #FFFFFF;
-      cursor: pointer;
+    function fallbackCopy(text, onDone) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); onDone(); } catch (e) { alert(text); }
+      document.body.removeChild(ta);
     }
 
-    .img-preview-box {
-      width: 140px;
-      height: 140px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .img-preview-box.broken {
-      border-color: var(--red);
-      background: var(--red-soft);
-    }
-    .img-preview-box img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      padding: 8px;
+    function closeProductModal() {
+      const modal = document.getElementById("productModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
     }
 
-    .cross-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 8px;
-      max-height: 260px;
-      overflow-y: auto;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-canvas);
-    }
-    .cross-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-    .cross-item.selected {
-      border-color: var(--navy);
-      background: #F1F5F9;
+    // === SINKRONISASI OTOMATIS DENGAN GOOGLE SHEETS (SHEET1) ===
+    async function syncFromSpreadsheet() {
+      if (!SHEET_API_URL.startsWith("https://script.google.com/")) return;
+      try {
+        const res = await fetch(SHEET_API_URL + "?action=products");
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.products)) return;
+
+        const parsePipe = (txt) => txt ? String(txt).split("|").map((s) => s.trim()).filter(Boolean) : null;
+        const parseComma = (txt) => txt ? String(txt).split(",").map((s) => s.trim()).filter(Boolean) : null;
+        const touched = [];
+
+        data.products.forEach((row) => {
+          const sku = String(row.StockCode || "").trim();
+          const name = String(row["Product Name"] || "").trim();
+          if (!sku && !name) return;
+
+          let target = getProductBySku(sku);
+          if (target) {
+            if (name) target.name = name;
+            if (row.Badge) target.badge = row.Badge;
+            if (row.PriceOrig) target.priceOrig = Number(row.PriceOrig);
+            if (row.PriceNow) target.priceNow = Number(row.PriceNow);
+            target.discount = target.priceOrig > target.priceNow ? Math.round(((target.priceOrig - target.priceNow) / target.priceOrig) * 100) : 0;
+            if (row.Description) target.desc = row.Description;
+            if (row.SalesPitch) target.salesPitch = row.SalesPitch;
+            if (row.ImageURL) {
+              target.img = row.ImageURL;
+              const v = target.colors.find((c) => String(c.sku) === sku) || target.colors[0];
+              if (v) v.img = row.ImageURL;
+            }
+            if (parseComma(row.Tags)) target.tags = parseComma(row.Tags);
+            if (parsePipe(row.Advantages)) target.advantages = parsePipe(row.Advantages);
+            if (parsePipe(row.Specs)) {
+              parsePipe(row.Specs).forEach((kv) => { const [k, ...v] = kv.split(":"); if (k) target.specs[k.trim()] = v.join(":").trim() || "-"; });
+            }
+            if (row.ReadyToko === "Ya") target.specs["Stok Toko"] = "Ready di Toko";
+          } else {
+            const pOrig = Number(row.PriceOrig) || Number(row.PriceNow) || 0;
+            const pNow = Number(row.PriceNow) || pOrig || 0;
+            const specsObj = {};
+            (parsePipe(row.Specs) || []).forEach((kv) => { const [k, ...v] = kv.split(":"); if (k) specsObj[k.trim()] = v.join(":").trim() || "-"; });
+            if (row.ReadyToko === "Ya") specsObj["Stok Toko"] = "Ready di Toko";
+            else if (Object.keys(specsObj).length === 0) specsObj["Sumber"] = "Stok Toko (Sheet1)";
+
+            const secId = SECTIONS.some((s) => s.id === row.Category) ? row.Category : "rumah";
+            target = {
+              id: "sku-" + sku,
+              section: secId,
+              badge: row.Badge || (row.ReadyToko === "Ya" ? "Ready Toko" : "Katalog Sheet"),
+              sku,
+              name,
+              colorLabel: row.Color || "Standar",
+              colors: [{ name: row.Color || "Standar", hex: "#64748B", sku, img: row.ImageURL || null }],
+              img: row.ImageURL || null,
+              priceOrig: pOrig,
+              priceNow: pNow,
+              discount: pOrig > pNow ? Math.round(((pOrig - pNow) / pOrig) * 100) : 0,
+              tags: parseComma(row.Tags) || ["Stok Toko", "Garansi Resmi"],
+              desc: row.Description || "Produk KELS resmi terdaftar di database stok toko.",
+              specs: specsObj,
+              advantages: parsePipe(row.Advantages) || ["Produk resmi KELS bergaransi Informa."],
+              salesPitch: row.SalesPitch || `Produk ${name} tersedia untuk konsultasi di Informa Electronics Alam Sutera.`,
+              upsell: [],
+              crossIds: []
+            };
+            PRODUCTS.push(target);
+          }
+          touched.push({ target, row });
+        });
+
+        // Hubungkan UpsellSKU & CrossSellSKUs setelah seluruh produk dimuat
+        touched.forEach(({ target, row }) => {
+          if (row.UpsellSKU) {
+            const upTarget = getProductBySku(String(row.UpsellSKU).trim());
+            if (upTarget) {
+              target.upsell = [{ targetId: upTarget.id, reason: `Upgrade ke ${upTarget.name} untuk fitur lebih lengkap.`, script: `Untuk fitur lebih lengkap, Kakak bisa naik kelas ke ${upTarget.name} (${formatRp(upTarget.priceNow)}).` }];
+            }
+          }
+          if (row.CrossSellSKUs) {
+            const cIds = parseComma(row.CrossSellSKUs).map((s) => getProductBySku(s)).filter(Boolean).map((p) => p.id);
+            if (cIds.length > 0) {
+              target.crossSell = cIds.map((cid) => {
+                const t = getProductById(cid);
+                return { targetId: cid, reason: `Melengkapi pemakaian ${target.name} dengan ${t.name}.`, script: `Sekalian pasangkan dengan ${t.name} (${formatRp(t.priceNow)}) agar fungsi di rumah makin lengkap, Kak!` };
+              });
+            }
+          }
+        });
+
+        const totalLabel = document.getElementById("totalModelLabel");
+        if (totalLabel) totalLabel.textContent = `${PRODUCTS.length} Produk KELS`;
+        renderCategoryTabs();
+        renderCatalog();
+      } catch (err) {
+        console.warn("Sinkronisasi sheet dilewati, menampilkan katalog bawaan:", err);
+      }
     }
 
-    /* DROPZONE */
-    .dropzone {
-      border: 2px dashed var(--border-strong);
-      border-radius: var(--radius-lg);
-      background: var(--bg-canvas);
-      padding: 28px 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s, background-color 0.15s;
-    }
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--navy);
-      background: #EFEBE1;
-    }
+    document.getElementById("categoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill-tab");
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      renderCategoryTabs();
+      renderCatalog();
+    });
+    document.getElementById("searchInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderCatalog(); });
+    document.getElementById("sortSelect").addEventListener("change", (e) => { sortBy = e.target.value; renderCatalog(); });
+    document.getElementById("modalCloseBtn").addEventListener("click", closeProductModal);
+    document.getElementById("productModal").addEventListener("click", (e) => { if (e.target.id === "productModal") closeProductModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeProductModal(); });
 
-    /* IMAGE MANAGEMENT CARDS */
-    .img-mgr-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 14px;
-    }
-    .img-mgr-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      gap: 14px;
-      align-items: flex-start;
-    }
-    .img-mgr-card.is-broken {
-      border-color: #FCA5A5;
-      background: #FFFBFB;
-    }
-    .img-mgr-preview {
-      width: 78px;
-      height: 78px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-canvas);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .img-mgr-preview.broken {
-      border-color: var(--red);
-      background: var(--red-soft);
-    }
-    .img-mgr-preview img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      padding: 4px;
-    }
-    .img-mgr-body {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    /* TABS */
-    .filter-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .pill-btn {
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--navy);
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .pill-btn.active {
-      background: var(--navy);
-      color: #FFFFFF;
-      border-color: var(--navy);
-    }
-
-    /* PROGRESS BAR */
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: var(--bg-soft);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-    .progress-fill {
-      height: 100%;
-      background: var(--green);
-      width: 0%;
-      transition: width 0.2s ease;
-    }
-
-    /* MODAL */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 23, 36, 0.58);
-      backdrop-filter: blur(3px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 120;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal-box {
-      width: 100%;
-      max-width: 480px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-    }
-    .modal-title {
-      font-size: 20px;
-      color: var(--navy);
-      margin-bottom: 8px;
-    }
-    .modal-desc {
-      font-size: 13.5px;
-      color: var(--text-muted);
-      margin-bottom: 20px;
-    }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
-
-    /* TOAST */
-    .toast {
-      position: fixed;
-      right: 22px;
-      bottom: 22px;
-      z-index: 200;
-      max-width: 420px;
-      padding: 13px 18px;
-      border-radius: 12px;
-      background: var(--navy);
-      color: #FFFFFF;
-      font-size: 13.5px;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      opacity: 0;
-      transform: translateY(10px);
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
-    .toast.success { background: var(--green-dark); }
-    .toast.error { background: var(--red-dark); }
-    .toast.warn { background: #92400E; }
-
-    .sidebar-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 23, 36, 0.5);
-      z-index: 55;
-    }
-    .sidebar-backdrop.open { display: block; }
-
-    .empty-box {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-
-    @media (max-width: 1080px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .upsell-row { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 860px) {
-      .sidebar { transform: translateX(-100%); }
-      .sidebar.open { transform: translateX(0); }
-      .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
-      .main-area { margin-left: 0; }
-      .mobile-menu-btn { display: inline-flex; }
-      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
-      .variant-row, .spec-row { grid-template-columns: 1fr; }
-      .img-mgr-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 560px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-      .workspace { padding: 16px; }
-      .topbar { padding: 12px 16px; }
-    }
-  </style>
-</head>
-<body>
-  <div id="adminRoot">
-    <div class="gate-shell">
-      <div class="gate-card">
-        <span class="gate-brand">KELS PRODUCT KNOWLEDGE</span>
-        <h1 class="gate-title">Memuat Dashboard Administrator...</h1>
-        <p class="gate-desc">Memeriksa sesi autentikasi Google dan koneksi Cloud Firestore.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Custom Confirmation Modal -->
-  <div class="modal-overlay" id="confirmModal" aria-hidden="true">
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
-      <h3 class="modal-title" id="confirmModalTitle">Konfirmasi Tindakan</h3>
-      <p class="modal-desc" id="confirmModalDesc">Apakah Anda yakin ingin melanjutkan?</p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-outline" id="confirmCancelBtn">Batal</button>
-        <button type="button" class="btn btn-danger-solid" id="confirmProceedBtn">Ya, Lanjutkan</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
-
-  <script src="./vendor/xlsx.full.min.js"></script>
-  <script type="module" src="./admin-app.js"></script>
+    document.getElementById("totalModelLabel").textContent = `${PRODUCTS.length} Produk KELS`;
+    renderCategoryTabs();
+    renderCatalog();
+    syncFromSpreadsheet();
+  </script>
 </body>
 </html>
+```
+
