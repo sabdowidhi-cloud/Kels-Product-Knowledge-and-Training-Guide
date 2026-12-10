@@ -67,6 +67,7 @@
     .pill-status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--radius-pill);display:inline-block}
     .pill-ok{background:#EAF6EE;color:#156C3F}
     .pill-warn{background:#FEF3C7;color:#92400E}
+    .pill-src{background:#EEF2FF;color:#3730A3;font-size:10px;font-weight:700;padding:2px 7px;border-radius:var(--radius-pill);margin-left:4px}
 
     .card-panel{background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow-sm)}
     .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -100,7 +101,7 @@
     <div class="container navbar-inner">
       <div>
         <div class="brand-title">KELS Admin &amp; Approval Portal</div>
-        <div class="brand-sub">INFORMA ELECTRONICS ALAM SUTERA • TERHUBUNG GOOGLE SHEETS</div>
+        <div class="brand-sub">INFORMA ELECTRONICS ALAM SUTERA • KATALOG WEB + GOOGLE SHEETS</div>
       </div>
       <div class="nav-right">
         <a href="index.html" class="btn btn-outline">&#8592; Lihat Katalog Publik</a>
@@ -115,7 +116,7 @@
     <section id="loginSection" class="login-wrap">
       <span class="login-pill">Akses Terbuka dengan Approval Owner</span>
       <h1>Masuk untuk Edit &amp; Lengkapi Katalog</h1>
-      <p>Siapa saja (tim sales maupun kontributor) dapat login memakai Akun Google untuk melengkapi foto, harga, &amp; deskripsi produk. Perubahan baru tampil di katalog setelah <strong>di-Approve oleh Owner</strong>.</p>
+      <p>Siapa saja (tim sales maupun kontributor) dapat login memakai Akun Google untuk melengkapi foto, harga, &amp; deskripsi seluruh produk dari <strong>Katalog Web &amp; Google Sheets</strong>. Perubahan baru tampil setelah <strong>di-Approve Owner</strong>.</p>
       <div id="googleBtnWrap" class="gsi-holder"></div>
       <div id="demoLoginWrap" class="demo-btns" style="display:none;">
         <button class="btn btn-outline" onclick="demoLogin('kontributor@toko.com','Sales Kontributor')">Demo Login Kontributor</button>
@@ -125,14 +126,14 @@
 
     <section id="dashboardSection" style="display:none; padding-bottom:48px;">
       <div class="stats-grid">
-        <div class="stat-card"><small>Total Produk di Sheet1</small><strong id="statTotal">0</strong></div>
+        <div class="stat-card"><small>Total SKU (Web + Sheet)</small><strong id="statTotal">0</strong></div>
         <div class="stat-card"><small>Sudah Ada Foto</small><strong id="statWithImg">0</strong></div>
         <div class="stat-card"><small>Belum Lengkap Foto/Harga</small><strong id="statIncomplete">0</strong></div>
         <div class="stat-card"><small>Menunggu Approval</small><strong id="statPending">0</strong></div>
       </div>
 
       <div class="tabs-bar">
-        <button class="tab-btn active" onclick="switchTab('list', this)">Daftar Produk (Sheet1)</button>
+        <button class="tab-btn active" onclick="switchTab('list', this)">Semua Produk (Web + Sheet)</button>
         <button class="tab-btn" onclick="switchTab('add', this)">+ Tambah SKU Baru</button>
         <button class="tab-btn" onclick="switchTab('approval', this)">Antrean Approval Owner <span class="badge-count" id="pendingBadge">0</span></button>
       </div>
@@ -145,8 +146,9 @@
               <option value="all">Semua Status</option>
               <option value="incomplete">Perlu Dilengkapi (Foto/Harga)</option>
               <option value="complete">Sudah Lengkap</option>
+              <option value="sheet">Khusus dari Excel/Sheet1</option>
             </select>
-            <button class="btn btn-outline" onclick="loadAllData()">&#8635; Refresh Sheet</button>
+            <button class="btn btn-outline" onclick="loadAllData()">&#8635; Refresh Data</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -217,32 +219,33 @@
     const isGoogleAuthReady = () => !CONFIG.GOOGLE_CLIENT_ID.startsWith("PASTE_");
     const isFullLive = () => isSheetConnected() && isGoogleAuthReady();
 
+    // 25 SKU dari file Excel "Artikel KELS belum input.xlsx"
     const DEMO_INITIAL_SHEET1 = [
-      { StockCode:"10539373", "Product Name":"KELS DAXTON WATER KETTLE SS 1L", Category:"minuman", ReadyToko:"Ya" },
-      { StockCode:"10606851", "Product Name":"KELS MOXI CORD VACUUM CLEANER WHITE", Category:"rumah", Color:"Putih", PriceOrig:399000, PriceNow:299000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10606851_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10588634", "Product Name":"KELS XAVY COFFEE MAKER ONE CUP 300ML", Category:"minuman", ReadyToko:"Ya" },
-      { StockCode:"10635588", "Product Name":"KELS SERO WTR PUMP WHT 300ML 600ML 900ML", Category:"rumah", Color:"Putih", PriceOrig:169000, PriceNow:169000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10635588_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10558541", "Product Name":"KELS SAVY DRY IRON GREY", Category:"rumah", Color:"Abu-Abu", ReadyToko:"Ya" },
-      { StockCode:"10397039", "Product Name":"MADISON COFFEE MAKER 0.6L", Category:"minuman", Color:"Hitam", PriceOrig:279000, PriceNow:239000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10397039_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10555136", "Product Name":"KELS LEXY AIR FRYER 3L DARK GREY", Category:"oven", Color:"Abu-Abu Tua", ReadyToko:"Ya" },
-      { StockCode:"10506769", "Product Name":"KELS COFFEE AND TEA MAKER 360ML BLACK", Category:"minuman", Color:"Hitam", ReadyToko:"Ya" },
-      { StockCode:"10489483", "Product Name":"KELS TRAVEL HAIRDRYER D810", Category:"rumah", Color:"Pink", PriceOrig:219000, PriceNow:197100, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10489483_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10200544", "Product Name":"HUBERT RICE COOKER COOPER 1.2L", Category:"rice", Color:"Cooper / Bronze", PriceOrig:419000, PriceNow:419000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10200544_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10555680", "Product Name":"KELS DELVIN STAND STEAMER WHITE", Category:"rumah", Color:"Putih", ReadyToko:"Ya" },
-      { StockCode:"10578279", "Product Name":"KELS SC ELEC TOOTHBRUSH S22 BLK", Category:"rumah", Color:"Hitam", ReadyToko:"Ya" },
-      { StockCode:"10420763", "Product Name":"SAPPHIRE DESK AIR PURIFIER WHITE", Category:"rumah", Color:"Putih", ReadyToko:"Ya" },
-      { StockCode:"10530815", "Product Name":"KELS LANDEN AIR FRYER 3L GREEN", Category:"oven", Color:"Hijau", PriceOrig:799000, PriceNow:499000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10530815_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10565047", "Product Name":"KELS BARREN 3IN1 MULTICOOKER GREEN", Category:"rice", Color:"Hijau", ReadyToko:"Ya" },
-      { StockCode:"10399664", "Product Name":"NAOKI PERSONAL BLENDER PINK", Category:"blender", Color:"Pink", PriceOrig:269000, PriceNow:219000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10399664_2.jpg", ReadyToko:"Ya" },
-      { StockCode:"10572631", "Product Name":"KELS DARRIN CITRUS JUICER WHITE", Category:"blender", Color:"Putih", PriceOrig:419000, PriceNow:299000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10572631_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10540749", "Product Name":"KELS DUSTIN FOOD PROCESSOR SET WHITE", Category:"blender", Color:"Putih", ReadyToko:"Ya" },
-      { StockCode:"10502577", "Product Name":"KELS PROFESSIONAL HAIR BRUSH K330", Category:"rumah", ReadyToko:"Ya" },
-      { StockCode:"10550074", "Product Name":"KELS WIDE DIGITAL TOASTER SILVER", Category:"minuman", Color:"Silver", ReadyToko:"Ya" },
-      { StockCode:"10538576", "Product Name":"HUBERT RICE COOKER SILVER 1.2L SS POT", Category:"rice", Color:"Silver", ReadyToko:"Ya" },
-      { StockCode:"10564886", "Product Name":"KELS HAROLD DIGITAL COFFEE MAKER BLACK", Category:"minuman", Color:"Hitam", PriceOrig:599000, PriceNow:479000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10564886_1.jpg", ReadyToko:"Ya" },
-      { StockCode:"10491855", "Product Name":"KELS NEVA RECHARGEABLE AIR PURIFIER WHT", Category:"rumah", Color:"Putih", ReadyToko:"Ya" },
-      { StockCode:"10416724", "Product Name":"WARREN MULTI COOKER COPPER 3.5L", Category:"rice", Color:"Copper", ReadyToko:"Ya" },
-      { StockCode:"10540741", "Product Name":"KELS SACHI USB RECHARGEABLE FAN BEIGE", Category:"rumah", Color:"Beige", ReadyToko:"Ya" }
+      { StockCode:"10539373", "Product Name":"KELS DAXTON WATER KETTLE SS 1L", Category:"minuman", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10606851", "Product Name":"KELS MOXI CORD VACUUM CLEANER WHITE", Category:"rumah", Color:"Putih", PriceOrig:399000, PriceNow:299000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10606851_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10588634", "Product Name":"KELS XAVY COFFEE MAKER ONE CUP 300ML", Category:"minuman", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10635588", "Product Name":"KELS SERO WTR PUMP WHT 300ML 600ML 900ML", Category:"rumah", Color:"Putih", PriceOrig:169000, PriceNow:169000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10635588_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10558541", "Product Name":"KELS SAVY DRY IRON GREY", Category:"rumah", Color:"Abu-Abu", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10397039", "Product Name":"MADISON COFFEE MAKER 0.6L", Category:"minuman", Color:"Hitam", PriceOrig:279000, PriceNow:239000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10397039_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10555136", "Product Name":"KELS LEXY AIR FRYER 3L DARK GREY", Category:"oven", Color:"Abu-Abu Tua", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10506769", "Product Name":"KELS COFFEE AND TEA MAKER 360ML BLACK", Category:"minuman", Color:"Hitam", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10489483", "Product Name":"KELS TRAVEL HAIRDRYER D810", Category:"rumah", Color:"Pink", PriceOrig:219000, PriceNow:197100, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10489483_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10200544", "Product Name":"HUBERT RICE COOKER COOPER 1.2L", Category:"rice", Color:"Cooper / Bronze", PriceOrig:419000, PriceNow:419000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10200544_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10555680", "Product Name":"KELS DELVIN STAND STEAMER WHITE", Category:"rumah", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10578279", "Product Name":"KELS SC ELEC TOOTHBRUSH S22 BLK", Category:"rumah", Color:"Hitam", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10420763", "Product Name":"SAPPHIRE DESK AIR PURIFIER WHITE", Category:"rumah", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10530815", "Product Name":"KELS LANDEN AIR FRYER 3L GREEN", Category:"oven", Color:"Hijau", PriceOrig:799000, PriceNow:499000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10530815_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10565047", "Product Name":"KELS BARREN 3IN1 MULTICOOKER GREEN", Category:"rice", Color:"Hijau", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10399664", "Product Name":"NAOKI PERSONAL BLENDER PINK", Category:"blender", Color:"Pink", PriceOrig:269000, PriceNow:219000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10399664_2.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10572631", "Product Name":"KELS DARRIN CITRUS JUICER WHITE", Category:"blender", Color:"Putih", PriceOrig:419000, PriceNow:299000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10572631_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10540749", "Product Name":"KELS DUSTIN FOOD PROCESSOR SET WHITE", Category:"blender", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10502577", "Product Name":"KELS PROFESSIONAL HAIR BRUSH K330", Category:"rumah", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10550074", "Product Name":"KELS WIDE DIGITAL TOASTER SILVER", Category:"minuman", Color:"Silver", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10538576", "Product Name":"HUBERT RICE COOKER SILVER 1.2L SS POT", Category:"rice", Color:"Silver", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10564886", "Product Name":"KELS HAROLD DIGITAL COFFEE MAKER BLACK", Category:"minuman", Color:"Hitam", PriceOrig:599000, PriceNow:479000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10564886_1.jpg", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10491855", "Product Name":"KELS NEVA RECHARGEABLE AIR PURIFIER WHT", Category:"rumah", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10416724", "Product Name":"WARREN MULTI COOKER COPPER 3.5L", Category:"rice", Color:"Copper", ReadyToko:"Ya", _fromSheet:true },
+      { StockCode:"10540741", "Product Name":"KELS SACHI USB RECHARGEABLE FAN BEIGE", Category:"rumah", Color:"Beige", ReadyToko:"Ya", _fromSheet:true }
     ];
 
     let currentUser = null, liveProducts = [], pendingEdits = [];
@@ -259,14 +262,14 @@
       const b = document.getElementById("modeBanner");
       if (isFullLive()) {
         b.className = "banner-mode banner-live";
-        b.innerHTML = `<span><strong>Mode Live Aktif:</strong> Terhubung ke Google Sheets &amp; Google Sign-In. Editan tampil setelah di-Approve Owner (<code>${esc(CONFIG.OWNER_EMAIL)}</code>).</span>`;
+        b.innerHTML = `<span><strong>Mode Live Aktif:</strong> Menampilkan gabungan Katalog Web (<code>index.html</code>) + Google Sheets. Editan tampil setelah di-Approve Owner (<code>${esc(CONFIG.OWNER_EMAIL)}</code>).</span>`;
       } else if (isSheetConnected()) {
         b.className = "banner-mode";
-        b.innerHTML = `<span><strong>Google Sheets Terhubung (Mode Baca):</strong> Isi <code>GOOGLE_CLIENT_ID</code> di <code>admin.html</code> agar tombol Login Google aktif untuk mengirim edit &amp; approval ke Google Sheets.</span>`;
+        b.innerHTML = `<span><strong>Google Sheets Terhubung (Mode Baca):</strong> Isi <code>GOOGLE_CLIENT_ID</code> di <code>admin.html</code> agar tombol Login Google aktif untuk mengirim edit &amp; approval.</span>`;
         document.getElementById("demoLoginWrap").style.display = "flex";
       } else {
         b.className = "banner-mode";
-        b.innerHTML = `<span><strong>Mode Simulasi Lokal (25 SKU dari Excel Anda):</strong> Isi <code>APPS_SCRIPT_URL</code> &amp; <code>GOOGLE_CLIENT_ID</code> di <code>admin.html</code> agar tersinkron ke Google Sheets.</span>`;
+        b.innerHTML = `<span><strong>Mode Simulasi Lokal (Katalog Web + 25 SKU Excel):</strong> Isi <code>APPS_SCRIPT_URL</code> &amp; <code>GOOGLE_CLIENT_ID</code> di <code>admin.html</code> agar tersinkron live ke Google Sheets.</span>`;
         document.getElementById("demoLoginWrap").style.display = "flex";
       }
     }
@@ -311,7 +314,67 @@
       document.getElementById("loginSection").style.display = "block";
     }
 
+    // Membaca seluruh SKU yang sudah ada di index.html Anda secara otomatis
+    async function fetchIndexProducts() {
+      try {
+        const res = await fetch("index.html?t=" + Date.now());
+        if (!res.ok) return [];
+        const html = await res.text();
+        const rr = (f) => f ? `https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/${f}` : null;
+        const imgUrl = (s) => rr(s + "_1.jpg");
+
+        const rawMatch = html.match(/const\s+RAW\s*=\s*(\[[\s\S]*?\n\s*\]);/);
+        if (rawMatch) {
+          const rawArr = new Function("rr", "imgUrl", "return " + rawMatch[1])(rr, imgUrl);
+          const list = [];
+          rawArr.forEach(([id, sec, badge, name, colorsArr, orig, now, tags, desc, specsStr, adv, pitch, upRaw, crossIds]) => {
+            (colorsArr || []).forEach(([cName, hex, cSku, cFile]) => {
+              list.push({
+                StockCode: String(cSku),
+                "Product Name": colorsArr.length > 1 ? `${name} (${cName})` : name,
+                Category: sec, Badge: badge, Color: cName, PriceOrig: orig, PriceNow: now,
+                ImageURL: cFile ? (cFile.startsWith("http") ? cFile : rr(cFile)) : "",
+                Tags: (tags || []).join(", "), Description: desc, Specs: specsStr || "",
+                Advantages: (adv || []).join(" | "), SalesPitch: pitch || "",
+                UpsellSKU: upRaw && upRaw[0] ? upRaw[0][0] : "", CrossSellSKUs: (crossIds || []).join(", "),
+                ReadyToko: "Ya", _fromWeb: true
+              });
+            });
+          });
+          return list;
+        }
+
+        const prodMatch = html.match(/const\s+PRODUCTS\s*=\s*(\[[\s\S]*?\n\s*\]);/);
+        if (prodMatch) {
+          const arr = new Function("rr", "imgUrl", "return " + prodMatch[1])(rr, imgUrl);
+          const list = [];
+          arr.forEach((p) => {
+            const vars = Array.isArray(p.colors) && p.colors.length ? p.colors : [{ name: p.colorLabel || "-", sku: p.sku, img: p.img }];
+            vars.forEach((v) => {
+              list.push({
+                StockCode: String(v.sku || p.sku || p.id),
+                "Product Name": vars.length > 1 ? `${p.name} (${v.name})` : p.name,
+                Category: p.section || p.category || "rumah", Badge: p.badge || "", Color: v.name || "",
+                PriceOrig: p.priceOrig || 0, PriceNow: p.priceNow || 0, ImageURL: v.img || p.img || "",
+                Tags: Array.isArray(p.tags) ? p.tags.join(", ") : "", Description: p.desc || "",
+                Specs: p.specs ? Object.entries(p.specs).map(([k, val]) => `${k}:${val}`).join("|") : "",
+                Advantages: Array.isArray(p.advantages) ? p.advantages.join(" | ") : "",
+                SalesPitch: p.salesPitch || "", ReadyToko: "Ya", _fromWeb: true
+              });
+            });
+          });
+          return list;
+        }
+      } catch (e) {
+        console.warn("Membaca index.html dilewati:", e);
+      }
+      return [];
+    }
+
     async function loadAllData() {
+      const webProducts = await fetchIndexProducts();
+      let sheetProducts = [];
+
       if (isSheetConnected()) {
         try {
           const [resP, resQ] = await Promise.all([
@@ -319,15 +382,29 @@
             fetch(CONFIG.APPS_SCRIPT_URL + "?action=pending")
           ]);
           const dataP = await resP.json(), dataQ = await resQ.json();
-          if (dataP.ok) liveProducts = dataP.products || [];
+          if (dataP.ok) sheetProducts = (dataP.products || []).map(x => ({ ...x, _fromSheet: true }));
           if (dataQ.ok) pendingEdits = dataQ.pending || [];
         } catch (err) {
           showToast("Gagal memuat data dari Google Sheets: " + err.message);
         }
       } else {
-        liveProducts = JSON.parse(localStorage.getItem("kels_demo_live") || "null") || DEMO_INITIAL_SHEET1;
+        sheetProducts = JSON.parse(localStorage.getItem("kels_demo_live") || "null") || DEMO_INITIAL_SHEET1;
         pendingEdits = JSON.parse(localStorage.getItem("kels_demo_pending") || "[]");
       }
+
+      // Gabungkan seluruh SKU dari index.html + SKU dari Sheet1 (prioritaskan data Sheet1 jika SKU sama)
+      const map = new Map();
+      webProducts.forEach(p => map.set(String(p.StockCode).trim(), p));
+      sheetProducts.forEach(s => {
+        const key = String(s.StockCode).trim();
+        const prev = map.get(key) || {};
+        const merged = { ...prev };
+        Object.keys(s).forEach(k => { if (s[k] !== "" && s[k] !== undefined && s[k] !== null) merged[k] = s[k]; });
+        merged._fromSheet = true;
+        map.set(key, merged);
+      });
+
+      liveProducts = Array.from(map.values());
       renderStats(); renderTable(); renderPending();
     }
 
@@ -347,16 +424,18 @@
       const rows = liveProducts.filter(p => {
         const matchQ = !q || `${p.StockCode} ${p["Product Name"]} ${p.Category}`.toLowerCase().includes(q);
         const isComp = Boolean(p.ImageURL && p.PriceNow);
-        return matchQ && (f === "all" || (f === "complete" && isComp) || (f === "incomplete" && !isComp));
+        const matchF = f === "all" || (f === "complete" && isComp) || (f === "incomplete" && !isComp) || (f === "sheet" && p._fromSheet);
+        return matchQ && matchF;
       });
       document.getElementById("productsTbody").innerHTML = rows.map(p => {
         const sku = String(p.StockCode || "");
         const hasImg = p.ImageURL && String(p.ImageURL).trim() !== "";
         const isComp = Boolean(hasImg && p.PriceNow);
+        const srcBadge = p._fromSheet ? `<span class="pill-src">Sheet1</span>` : `<span class="pill-src" style="background:#F3EFE7;color:#6B442A;">Web</span>`;
         return `
           <tr>
-            <td>${hasImg ? `<img class="thumb" src="${esc(p.ImageURL)}" onerror="this.outerHTML='<div class=thumb-empty>Broken</div>'">` : `<div class="thumb-empty">Perlu Foto</div>`}</td>
-            <td><strong>${esc(sku)}</strong></td>
+            <td>${hasImg ? `<img class="thumb" src="${esc(p.ImageURL)}" loading="lazy" onerror="this.outerHTML='<div class=thumb-empty>Broken</div>'">` : `<div class="thumb-empty">Perlu Foto</div>`}</td>
+            <td><strong>${esc(sku)}</strong>${srcBadge}</td>
             <td><div style="font-weight:700;color:var(--navy);">${esc(p["Product Name"])}</div><small style="color:var(--text-muted);">${esc(p.Description || "Deskripsi belum diisi")}</small></td>
             <td>${esc(p.Category || "-")} <br/><small style="color:var(--text-muted);">${esc(p.Color || "-")}</small></td>
             <td><strong>${formatRp(p.PriceNow)}</strong></td>
@@ -422,7 +501,6 @@
           showToast("Berhasil diajukan! Menunggu approval Owner.");
         } catch (err) { return showToast("Error: " + err.message); }
       } else {
-        if (isSheetConnected() && !isGoogleAuthReady()) showToast("Info: Isi GOOGLE_CLIENT_ID agar pengajuan tersimpan ke Google Sheets (tersimpan lokal sementara).");
         pendingEdits.unshift({ editId: "ED-" + Date.now(), stockCode: payload.StockCode, productName: payload["Product Name"], payload, submittedBy: currentUser.email, submittedAt: new Date().toISOString(), status: "PENDING" });
         localStorage.setItem("kels_demo_pending", JSON.stringify(pendingEdits));
         showToast("Tersimpan di antrean approval (Simulasi).");
@@ -455,7 +533,7 @@
               ${actionBtns}
             </div>
             <div class="diff-grid">
-              <div class="diff-box"><strong style="color:var(--text-muted);">Data Sebelumnya (Sheet1):</strong>
+              <div class="diff-box"><strong style="color:var(--text-muted);">Data Sebelumnya:</strong>
                 <div class="diff-row">Nama: ${esc(oldItem["Product Name"] || "(Produk Baru)")}</div>
                 <div class="diff-row">Kategori: ${esc(oldItem.Category || "-")} | Warna: ${esc(oldItem.Color || "-")}</div>
                 <div class="diff-row">Harga: ${formatRp(oldItem.PriceNow)}</div>
@@ -486,14 +564,15 @@
         if (idx === -1) return;
         const req = pendingEdits[idx];
         if (decision === "approve") {
-          const existingIdx = liveProducts.findIndex(x => String(x.StockCode) === String(req.stockCode));
-          if (existingIdx > -1) liveProducts[existingIdx] = Object.assign({}, liveProducts[existingIdx], req.payload);
-          else liveProducts.push(req.payload);
-          localStorage.setItem("kels_demo_live", JSON.stringify(liveProducts));
+          const existingLocal = JSON.parse(localStorage.getItem("kels_demo_live") || "null") || DEMO_INITIAL_SHEET1;
+          const eIdx = existingLocal.findIndex(x => String(x.StockCode) === String(req.stockCode));
+          if (eIdx > -1) existingLocal[eIdx] = Object.assign({}, existingLocal[eIdx], req.payload, { _fromSheet: true });
+          else existingLocal.push({ ...req.payload, _fromSheet: true });
+          localStorage.setItem("kels_demo_live", JSON.stringify(existingLocal));
         }
         pendingEdits.splice(idx, 1);
         localStorage.setItem("kels_demo_pending", JSON.stringify(pendingEdits));
-        showToast(decision === "approve" ? "Disetujui! Data live diperbarui (Simulasi)." : "Pengajuan ditolak.");
+        showToast(decision === "approve" ? "Disetujui! Data diperbarui (Simulasi)." : "Pengajuan ditolak.");
       }
       loadAllData();
     }
