@@ -3,585 +3,948 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin &amp; Approval Portal • KELS Product Knowledge</title>
+  <title>Admin Dashboard — KELS Product Knowledge | Informa Alam Sutera</title>
+  <meta name="description" content="Dashboard Administrator terpusat untuk mengelola katalog produk KELS, harga, gambar, bulk import Excel/CSV, serta sinkronisasi Cloud Firestore." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root{--bg-cream:#FAF8F4;--navy:#112233;--navy-dark:#0B1724;--gold:#A67930;--gold-light:#D4A959;--green:#198754;--green-dark:#146C43;--red:#C82333;--text-main:#182635;--text-muted:#5C6873;--border:#E5E0D5;--white:#FFFFFF;--shadow-sm:0 4px 14px rgba(17,34,51,.05);--shadow-md:0 10px 30px rgba(17,34,51,.08);--radius-pill:999px}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg-cream);color:var(--text-main);line-height:1.5}
-    h1,h2,h3,.font-serif{font-family:'Playfair Display',Georgia,serif}
-    a{text-decoration:none;color:inherit}
-    .container{max-width:1200px;margin:0 auto;padding:0 20px}
+    :root {
+      --bg-canvas: #F8F6F1;
+      --bg-soft: #F1ECE2;
+      --surface: #FFFFFF;
+      --navy: #112233;
+      --navy-dark: #0B1724;
+      --navy-muted: #24384D;
+      --gold: #A67930;
+      --gold-soft: #F7EFE0;
+      --green: #16A34A;
+      --green-dark: #15803D;
+      --green-soft: #DCFCE7;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --red: #DC2626;
+      --red-dark: #B91C1C;
+      --red-soft: #FEE2E2;
+      --blue: #1D4ED8;
+      --blue-soft: #DBEAFE;
+      --text-main: #182635;
+      --text-muted: #5C6873;
+      --border: #E5E0D5;
+      --border-strong: #D4CDC0;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --sidebar-w: 256px;
+    }
 
-    .navbar{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:80}
-    .navbar-inner{display:flex;justify-content:space-between;align-items:center;padding:14px 0;gap:14px;flex-wrap:wrap}
-    .brand-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--navy)}
-    .brand-sub{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--gold);text-transform:uppercase}
-    .nav-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
 
-    .btn{padding:9px 16px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
-    .btn-navy{background:var(--navy);color:#fff}.btn-navy:hover{background:#24384D}
-    .btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-dark)}
-    .btn-red{background:var(--red);color:#fff}.btn-red:hover{opacity:.9}
-    .btn-outline{background:#fff;color:var(--navy);border:1px solid var(--border)}.btn-outline:hover{border-color:var(--navy)}
+    h1, h2, h3, .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+    .mono, code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    a { text-decoration: none; color: inherit; }
+    button, input, select, textarea { font-family: inherit; }
 
-    .banner-mode{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;padding:10px 16px;border-radius:12px;font-size:13px;margin:18px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .banner-live{background:#EAF6EE;border:1px solid #A7D7B8;color:#145A38}
+    /* AUTH GATE SCREEN */
+    .gate-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: var(--bg-canvas);
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 36px 32px;
+      text-align: center;
+    }
+    .gate-brand {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .gate-title {
+      font-size: 26px;
+      color: var(--navy);
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+    .gate-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .gate-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: stretch;
+    }
 
-    .login-wrap{max-width:520px;margin:48px auto;background:#fff;border:1px solid var(--border);border-radius:22px;padding:34px;text-align:center;box-shadow:var(--shadow-md)}
-    .login-pill{display:inline-block;background:#EFE9DD;color:var(--gold);font-size:11px;font-weight:800;padding:5px 13px;border-radius:var(--radius-pill);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
-    .login-wrap h1{font-size:28px;color:var(--navy);margin-bottom:10px}
-    .login-wrap p{font-size:14px;color:var(--text-muted);margin-bottom:22px}
-    .gsi-holder{display:flex;justify-content:center;margin:14px 0}
-    .demo-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px dashed var(--border)}
+    /* DASHBOARD SHELL */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--navy);
+      color: #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 60;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease;
+    }
+    .sidebar-head {
+      padding: 20px 20px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sidebar-brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+    .sidebar-sub {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #E5B96F;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+    .sidebar-close-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
 
-    .user-chip{display:inline-flex;align-items:center;gap:8px;background:var(--bg-cream);border:1px solid var(--border);padding:5px 12px;border-radius:var(--radius-pill);font-size:12.5px;font-weight:600}
-    .role-badge{font-size:10px;font-weight:800;padding:2px 8px;border-radius:var(--radius-pill);text-transform:uppercase}
-    .role-owner{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B}
-    .role-user{background:#EAF6EE;color:#156C3F;border:1px solid #BEE3CB}
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+    .nav-group-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94A3B8;
+      padding: 12px 12px 6px;
+    }
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #CBD5E1;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+    }
+    .nav-item.active {
+      background: #FFFFFF;
+      color: var(--navy);
+      font-weight: 700;
+    }
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .nav-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #F1F5F9;
+    }
+    .nav-item.active .nav-count {
+      background: var(--bg-soft);
+      color: var(--navy);
+    }
+    .nav-count.warn {
+      background: var(--amber);
+      color: #FFFFFF;
+    }
 
-    .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
-    .stat-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
-    .stat-card small{font-size:11.5px;color:var(--text-muted);font-weight:700;text-transform:uppercase}
-    .stat-card strong{display:block;font-size:26px;color:var(--navy);margin-top:4px;font-family:'Playfair Display',serif}
+    .sidebar-foot {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sidebar-catalog-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background-color 0.15s;
+    }
+    .sidebar-catalog-link:hover { background: rgba(255, 255, 255, 0.16); }
 
-    .tabs-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;border-bottom:2px solid var(--border);padding-bottom:12px}
-    .tab-btn{background:#fff;border:1px solid var(--border);color:var(--navy);padding:9px 18px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
-    .tab-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
-    .badge-count{background:var(--red);color:#fff;font-size:11px;padding:1px 7px;border-radius:var(--radius-pill);margin-left:4px}
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
 
-    .toolbar{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
-    .input,.select,.textarea{border:1px solid var(--border);background:#FCFBF8;border-radius:10px;padding:9px 12px;font-size:13.5px;font-family:inherit;color:var(--text-main);outline:none;width:100%}
-    .input:focus,.select:focus,.textarea:focus{border-color:var(--navy);background:#fff}
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--navy);
+      font-size: 18px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+    .breadcrumb {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .topbar-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .admin-user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px 5px 6px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-canvas);
+    }
+    .admin-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .admin-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .admin-user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .admin-user-name { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+    .admin-user-email { font-size: 11px; color: var(--text-muted); }
 
-    .table-wrap{background:#fff;border:1px solid var(--border);border-radius:16px;overflow:auto;box-shadow:var(--shadow-sm)}
-    table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:760px}
-    th{background:#F7F4EC;color:var(--navy);text-align:left;padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
-    td{padding:12px 14px;border-bottom:1px solid #F1EDE4;vertical-align:middle}
-    tr:last-child td{border-bottom:none}
-    .thumb{width:48px;height:48px;object-fit:contain;border:1px solid #EEE;border-radius:8px;background:#fff;padding:2px}
-    .thumb-empty{width:48px;height:48px;border-radius:8px;background:#FEF3C7;border:1px dashed #F59E0B;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#92400E;text-align:center}
-    .pill-status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--radius-pill);display:inline-block}
-    .pill-ok{background:#EAF6EE;color:#156C3F}
-    .pill-warn{background:#FEF3C7;color:#92400E}
-    .pill-src{background:#EEF2FF;color:#3730A3;font-size:10px;font-weight:700;padding:2px 7px;border-radius:var(--radius-pill);margin-left:4px}
+    .workspace {
+      padding: 24px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+    }
 
-    .card-panel{background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow-sm)}
-    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-    .form-group{display:flex;flex-direction:column;gap:5px}
-    .form-group.full{grid-column:1 / -1}
-    .form-group label{font-size:12px;font-weight:700;color:var(--navy)}
-    .preview-box{display:flex;align-items:center;gap:14px;background:#FAF8F4;border:1px solid var(--border);padding:10px 14px;border-radius:12px;margin-top:6px}
-    .preview-box img{width:70px;height:70px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid #EEE}
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--navy); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-muted); }
+    .btn-green { background: var(--green); color: #FFFFFF; }
+    .btn-green:hover:not(:disabled) { background: var(--green-dark); }
+    .btn-outline { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-canvas); border-color: var(--navy); }
+    .btn-danger { background: var(--red-soft); color: var(--red-dark); border-color: #FECACA; }
+    .btn-danger:hover:not(:disabled) { background: #FECACA; }
+    .btn-danger-solid { background: var(--red); color: #FFFFFF; }
+    .btn-danger-solid:hover:not(:disabled) { background: var(--red-dark); }
+    .btn-amber { background: var(--amber-soft); color: #92400E; border-color: #FDE68A; }
+    .btn-amber:hover:not(:disabled) { background: #FDE68A; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
 
-    .pending-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
-    .pending-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #F1EDE4}
-    .diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-    .diff-box{background:#FAF8F4;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12.5px}
-    .diff-box.after{background:#EEF6F1;border-color:#BEE3CB}
-    .diff-row{margin-bottom:4px;word-break:break-word}
+    /* CARDS & PANELS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
 
-    .modal-backdrop{position:fixed;inset:0;background:rgba(11,23,36,.72);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
-    .modal-backdrop.open{display:flex}
-    .modal-dialog{background:#fff;width:100%;max-width:780px;max-height:90vh;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
-    .modal-top{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
-    .modal-body{padding:20px;overflow-y:auto}
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
-    .toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:300;display:none;box-shadow:var(--shadow-md)}
-    .toast.show{display:block}
-    @media(max-width:760px){.stats-grid,.form-grid,.diff-grid{grid-template-columns:1fr}}
+    /* BANNERS & BADGES */
+    .alert-banner {
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+    }
+    .alert-banner.warn { background: var(--amber-soft); border-color: #FCD34D; color: #78350F; }
+    .alert-banner.info { background: var(--blue-soft); border-color: #BFDBFE; color: #1E3A8A; }
+    .alert-banner.ok { background: var(--green-soft); border-color: #BBF7D0; color: #14532D; }
+    .alert-banner.err { background: var(--red-soft); border-color: #FECACA; color: #7F1D1D; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-green { background: var(--green-soft); color: #166534; }
+    .badge-amber { background: var(--amber-soft); color: #92400E; }
+    .badge-red { background: var(--red-soft); color: #991B1B; }
+    .badge-navy { background: #E2E8F0; color: var(--navy); }
+    .badge-gold { background: var(--gold-soft); color: var(--gold); }
+
+    /* TOOLBAR & INPUTS */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .toolbar-filters {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .input, .select, .textarea {
+      border: 1px solid var(--border-strong);
+      background: #FCFBF8;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--navy);
+      background: #FFFFFF;
+    }
+    .search-box {
+      min-width: 240px;
+      flex: 1;
+      max-width: 360px;
+    }
+
+    /* TABLES */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: var(--bg-soft);
+      color: var(--navy);
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FCFBF8; }
+
+    .thumb-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .thumb-box.broken {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 3px;
+    }
+    .thumb-missing-txt {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--red-dark);
+      text-align: center;
+      line-height: 1.1;
+      padding: 4px;
+    }
+
+    /* PRODUCT FORM */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .form-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .form-section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dynamic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dynamic-row {
+      display: grid;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-canvas);
+    }
+    .variant-row { grid-template-columns: 1.3fr 140px 1fr auto; }
+    .spec-row { grid-template-columns: 1fr 1.5fr auto; }
+    .fab-row { grid-template-columns: 1fr auto; }
+    .upsell-row { grid-template-columns: 1fr 1fr 1.2fr auto; align-items: start; }
+
+    .color-pick-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .color-pick-wrap input[type="color"] {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 2px;
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+
+    .img-preview-box {
+      width: 140px;
+      height: 140px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .img-preview-box.broken {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .img-preview-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      padding: 8px;
+    }
+
+    .cross-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-canvas);
+    }
+    .cross-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .cross-item.selected {
+      border-color: var(--navy);
+      background: #F1F5F9;
+    }
+
+    /* DROPZONE */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-canvas);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--navy);
+      background: #EFEBE1;
+    }
+
+    /* IMAGE MANAGEMENT CARDS */
+    .img-mgr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .img-mgr-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .img-mgr-card.is-broken {
+      border-color: #FCA5A5;
+      background: #FFFBFB;
+    }
+    .img-mgr-preview {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .img-mgr-preview.broken {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .img-mgr-preview img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      padding: 4px;
+    }
+    .img-mgr-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* TABS */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--navy);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+
+    /* PROGRESS BAR */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 23, 36, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 120;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .modal-title {
+      font-size: 20px;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 200;
+      max-width: 420px;
+      padding: 13px 18px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: var(--green-dark); }
+    .toast.error { background: var(--red-dark); }
+    .toast.warn { background: #92400E; }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 23, 36, 0.5);
+      z-index: 55;
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    .empty-box {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .upsell-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-close-btn { display: inline-flex; align-items: center; justify-content: center; }
+      .main-area { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+      .variant-row, .spec-row { grid-template-columns: 1fr; }
+      .img-mgr-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .workspace { padding: 16px; }
+      .topbar { padding: 12px 16px; }
+    }
   </style>
 </head>
 <body>
-
-  <header class="navbar">
-    <div class="container navbar-inner">
-      <div>
-        <div class="brand-title">KELS Admin &amp; Approval Portal</div>
-        <div class="brand-sub">INFORMA ELECTRONICS ALAM SUTERA • KATALOG WEB + GOOGLE SHEETS</div>
-      </div>
-      <div class="nav-right">
-        <a href="index.html" class="btn btn-outline">&#8592; Lihat Katalog Publik</a>
-        <div id="userArea"></div>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <div id="modeBanner" class="banner-mode"></div>
-
-    <section id="loginSection" class="login-wrap">
-      <span class="login-pill">Akses Terbuka dengan Approval Owner</span>
-      <h1>Masuk untuk Edit &amp; Lengkapi Katalog</h1>
-      <p>Siapa saja (tim sales maupun kontributor) dapat login memakai Akun Google untuk melengkapi foto, harga, &amp; deskripsi seluruh produk dari <strong>Katalog Web &amp; Google Sheets</strong>. Perubahan baru tampil setelah <strong>di-Approve Owner</strong>.</p>
-      <div id="googleBtnWrap" class="gsi-holder"></div>
-      <div id="demoLoginWrap" class="demo-btns" style="display:none;">
-        <button class="btn btn-outline" onclick="demoLogin('kontributor@toko.com','Sales Kontributor')">Demo Login Kontributor</button>
-        <button class="btn btn-navy" onclick="demoLogin(CONFIG.OWNER_EMAIL,'Owner KELS')">Demo Login Owner</button>
-      </div>
-    </section>
-
-    <section id="dashboardSection" style="display:none; padding-bottom:48px;">
-      <div class="stats-grid">
-        <div class="stat-card"><small>Total SKU (Web + Sheet)</small><strong id="statTotal">0</strong></div>
-        <div class="stat-card"><small>Sudah Ada Foto</small><strong id="statWithImg">0</strong></div>
-        <div class="stat-card"><small>Belum Lengkap Foto/Harga</small><strong id="statIncomplete">0</strong></div>
-        <div class="stat-card"><small>Menunggu Approval</small><strong id="statPending">0</strong></div>
-      </div>
-
-      <div class="tabs-bar">
-        <button class="tab-btn active" onclick="switchTab('list', this)">Semua Produk (Web + Sheet)</button>
-        <button class="tab-btn" onclick="switchTab('add', this)">+ Tambah SKU Baru</button>
-        <button class="tab-btn" onclick="switchTab('approval', this)">Antrean Approval Owner <span class="badge-count" id="pendingBadge">0</span></button>
-      </div>
-
-      <div id="tab-list">
-        <div class="toolbar">
-          <input type="text" id="searchBox" class="input" style="max-width:340px;" placeholder="Cari StockCode / Nama Produk..." oninput="renderTable()" />
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select id="filterComplete" class="select" style="width:auto;" onchange="renderTable()">
-              <option value="all">Semua Status</option>
-              <option value="incomplete">Perlu Dilengkapi (Foto/Harga)</option>
-              <option value="complete">Sudah Lengkap</option>
-              <option value="sheet">Khusus dari Excel/Sheet1</option>
-            </select>
-            <button class="btn btn-outline" onclick="loadAllData()">&#8635; Refresh Data</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Foto</th>
-                <th>StockCode</th>
-                <th>Product Name</th>
-                <th>Kategori &amp; Warna</th>
-                <th>Harga Promo</th>
-                <th>Status</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="productsTbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div id="tab-add" style="display:none;">
-        <div class="card-panel">
-          <h2 style="color:var(--navy);margin-bottom:6px;">Ajukan SKU Produk KELS Baru</h2>
-          <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:18px;">Produk baru akan masuk ke tab <strong>Pending_Edits</strong> dan tampil di Sheet1 setelah di-Approve oleh Owner.</p>
-          <form id="addForm" onsubmit="submitForm(event, 'add')">
-            <div class="form-grid" id="addFormFields"></div>
-            <div style="margin-top:18px;display:flex;gap:10px;">
-              <button type="submit" class="btn btn-green">Ajukan Tambah Produk (Kirim ke Approval)</button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <div id="tab-approval" style="display:none;">
-        <div id="pendingContainer"></div>
-      </div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="editModal">
-    <div class="modal-dialog">
-      <div class="modal-top">
-        <strong id="editModalTitle">Edit / Lengkapi Data Produk</strong>
-        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeEditModal()">&times;</button>
-      </div>
-      <div class="modal-body">
-        <form id="editForm" onsubmit="submitForm(event, 'edit')">
-          <div class="form-grid" id="editFormFields"></div>
-          <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
-            <button type="button" class="btn btn-outline" onclick="closeEditModal()">Batal</button>
-            <button type="submit" class="btn btn-green">Ajukan Perubahan (Menunggu Approval)</button>
-          </div>
-        </form>
+  <div id="adminRoot">
+    <div class="gate-shell">
+      <div class="gate-card">
+        <span class="gate-brand">KELS PRODUCT KNOWLEDGE</span>
+        <h1 class="gate-title">Memuat Dashboard Administrator...</h1>
+        <p class="gate-desc">Memeriksa sesi autentikasi Google dan koneksi Cloud Firestore.</p>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <!-- Custom Confirmation Modal -->
+  <div class="modal-overlay" id="confirmModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <h3 class="modal-title" id="confirmModalTitle">Konfirmasi Tindakan</h3>
+      <p class="modal-desc" id="confirmModalDesc">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="confirmCancelBtn">Batal</button>
+        <button type="button" class="btn btn-danger-solid" id="confirmProceedBtn">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
 
-  <script>
-    const CONFIG = {
-      APPS_SCRIPT_URL: "PASTE_WEB_APP_URL_APPS_SCRIPT_DI_SINI",
-      GOOGLE_CLIENT_ID: "PASTE_GOOGLE_CLIENT_ID_DI_SINI.apps.googleusercontent.com",
-      OWNER_EMAIL: "sabdowidhi@gmail.com"
-    };
+  <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
 
-    const isSheetConnected = () => CONFIG.APPS_SCRIPT_URL.startsWith("https://script.google.com/");
-    const isGoogleAuthReady = () => !CONFIG.GOOGLE_CLIENT_ID.startsWith("PASTE_");
-    const isFullLive = () => isSheetConnected() && isGoogleAuthReady();
-
-    // 25 SKU dari file Excel "Artikel KELS belum input.xlsx"
-    const DEMO_INITIAL_SHEET1 = [
-      { StockCode:"10539373", "Product Name":"KELS DAXTON WATER KETTLE SS 1L", Category:"minuman", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10606851", "Product Name":"KELS MOXI CORD VACUUM CLEANER WHITE", Category:"rumah", Color:"Putih", PriceOrig:399000, PriceNow:299000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10606851_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10588634", "Product Name":"KELS XAVY COFFEE MAKER ONE CUP 300ML", Category:"minuman", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10635588", "Product Name":"KELS SERO WTR PUMP WHT 300ML 600ML 900ML", Category:"rumah", Color:"Putih", PriceOrig:169000, PriceNow:169000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10635588_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10558541", "Product Name":"KELS SAVY DRY IRON GREY", Category:"rumah", Color:"Abu-Abu", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10397039", "Product Name":"MADISON COFFEE MAKER 0.6L", Category:"minuman", Color:"Hitam", PriceOrig:279000, PriceNow:239000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10397039_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10555136", "Product Name":"KELS LEXY AIR FRYER 3L DARK GREY", Category:"oven", Color:"Abu-Abu Tua", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10506769", "Product Name":"KELS COFFEE AND TEA MAKER 360ML BLACK", Category:"minuman", Color:"Hitam", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10489483", "Product Name":"KELS TRAVEL HAIRDRYER D810", Category:"rumah", Color:"Pink", PriceOrig:219000, PriceNow:197100, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10489483_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10200544", "Product Name":"HUBERT RICE COOKER COOPER 1.2L", Category:"rice", Color:"Cooper / Bronze", PriceOrig:419000, PriceNow:419000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10200544_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10555680", "Product Name":"KELS DELVIN STAND STEAMER WHITE", Category:"rumah", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10578279", "Product Name":"KELS SC ELEC TOOTHBRUSH S22 BLK", Category:"rumah", Color:"Hitam", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10420763", "Product Name":"SAPPHIRE DESK AIR PURIFIER WHITE", Category:"rumah", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10530815", "Product Name":"KELS LANDEN AIR FRYER 3L GREEN", Category:"oven", Color:"Hijau", PriceOrig:799000, PriceNow:499000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10530815_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10565047", "Product Name":"KELS BARREN 3IN1 MULTICOOKER GREEN", Category:"rice", Color:"Hijau", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10399664", "Product Name":"NAOKI PERSONAL BLENDER PINK", Category:"blender", Color:"Pink", PriceOrig:269000, PriceNow:219000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10399664_2.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10572631", "Product Name":"KELS DARRIN CITRUS JUICER WHITE", Category:"blender", Color:"Putih", PriceOrig:419000, PriceNow:299000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10572631_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10540749", "Product Name":"KELS DUSTIN FOOD PROCESSOR SET WHITE", Category:"blender", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10502577", "Product Name":"KELS PROFESSIONAL HAIR BRUSH K330", Category:"rumah", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10550074", "Product Name":"KELS WIDE DIGITAL TOASTER SILVER", Category:"minuman", Color:"Silver", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10538576", "Product Name":"HUBERT RICE COOKER SILVER 1.2L SS POT", Category:"rice", Color:"Silver", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10564886", "Product Name":"KELS HAROLD DIGITAL COFFEE MAKER BLACK", Category:"minuman", Color:"Hitam", PriceOrig:599000, PriceNow:479000, ImageURL:"https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/10564886_1.jpg", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10491855", "Product Name":"KELS NEVA RECHARGEABLE AIR PURIFIER WHT", Category:"rumah", Color:"Putih", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10416724", "Product Name":"WARREN MULTI COOKER COPPER 3.5L", Category:"rice", Color:"Copper", ReadyToko:"Ya", _fromSheet:true },
-      { StockCode:"10540741", "Product Name":"KELS SACHI USB RECHARGEABLE FAN BEIGE", Category:"rumah", Color:"Beige", ReadyToko:"Ya", _fromSheet:true }
-    ];
-
-    let currentUser = null, liveProducts = [], pendingEdits = [];
-    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    const formatRp = (n) => n ? "Rp" + Number(n).toLocaleString("id-ID") : "-";
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 3200);
-    }
-
-    function initBanner() {
-      const b = document.getElementById("modeBanner");
-      if (isFullLive()) {
-        b.className = "banner-mode banner-live";
-        b.innerHTML = `<span><strong>Mode Live Aktif:</strong> Menampilkan gabungan Katalog Web (<code>index.html</code>) + Google Sheets. Editan tampil setelah di-Approve Owner (<code>${esc(CONFIG.OWNER_EMAIL)}</code>).</span>`;
-      } else if (isSheetConnected()) {
-        b.className = "banner-mode";
-        b.innerHTML = `<span><strong>Google Sheets Terhubung (Mode Baca):</strong> Isi <code>GOOGLE_CLIENT_ID</code> di <code>admin.html</code> agar tombol Login Google aktif untuk mengirim edit &amp; approval.</span>`;
-        document.getElementById("demoLoginWrap").style.display = "flex";
-      } else {
-        b.className = "banner-mode";
-        b.innerHTML = `<span><strong>Mode Simulasi Lokal (Katalog Web + 25 SKU Excel):</strong> Isi <code>APPS_SCRIPT_URL</code> &amp; <code>GOOGLE_CLIENT_ID</code> di <code>admin.html</code> agar tersinkron live ke Google Sheets.</span>`;
-        document.getElementById("demoLoginWrap").style.display = "flex";
-      }
-    }
-
-    window.onload = function () {
-      initBanner();
-      if (isGoogleAuthReady() && window.google && google.accounts) {
-        google.accounts.id.initialize({ client_id: CONFIG.GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
-        google.accounts.id.renderButton(document.getElementById("googleBtnWrap"), { theme: "outline", size: "large", text: "signin_with", shape: "pill" });
-      }
-    };
-
-    function parseJwt(token) {
-      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-      return JSON.parse(decodeURIComponent(atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")));
-    }
-
-    function handleGoogleCredential(response) {
-      const p = parseJwt(response.credential);
-      setLoggedInUser({ email: p.email, name: p.name || p.email, idToken: response.credential, isOwner: p.email.toLowerCase() === CONFIG.OWNER_EMAIL.toLowerCase() });
-    }
-
-    function demoLogin(email, name) {
-      setLoggedInUser({ email, name, idToken: "DEMO_TOKEN", isOwner: email.toLowerCase() === CONFIG.OWNER_EMAIL.toLowerCase() });
-    }
-
-    function setLoggedInUser(user) {
-      currentUser = user;
-      document.getElementById("loginSection").style.display = "none";
-      document.getElementById("dashboardSection").style.display = "block";
-      document.getElementById("userArea").innerHTML = `
-        <span class="user-chip"><span>${esc(user.email)}</span><span class="role-badge ${user.isOwner ? "role-owner" : "role-user"}">${user.isOwner ? "Owner" : "Kontributor"}</span></span>
-        <button class="btn btn-outline" onclick="logout()">Keluar</button>`;
-      buildFormFields("addFormFields", {});
-      loadAllData();
-    }
-
-    function logout() {
-      currentUser = null;
-      document.getElementById("userArea").innerHTML = "";
-      document.getElementById("dashboardSection").style.display = "none";
-      document.getElementById("loginSection").style.display = "block";
-    }
-
-    // Membaca seluruh SKU yang sudah ada di index.html Anda secara otomatis
-    async function fetchIndexProducts() {
-      try {
-        const res = await fetch("index.html?t=" + Date.now());
-        if (!res.ok) return [];
-        const html = await res.text();
-        const rr = (f) => f ? `https://cdn.ruparupa.io/fit-in/400x400/filters:format(webp)/filters:quality(90)/ruparupa-com/image/upload/Products/${f}` : null;
-        const imgUrl = (s) => rr(s + "_1.jpg");
-
-        const rawMatch = html.match(/const\s+RAW\s*=\s*(\[[\s\S]*?\n\s*\]);/);
-        if (rawMatch) {
-          const rawArr = new Function("rr", "imgUrl", "return " + rawMatch[1])(rr, imgUrl);
-          const list = [];
-          rawArr.forEach(([id, sec, badge, name, colorsArr, orig, now, tags, desc, specsStr, adv, pitch, upRaw, crossIds]) => {
-            (colorsArr || []).forEach(([cName, hex, cSku, cFile]) => {
-              list.push({
-                StockCode: String(cSku),
-                "Product Name": colorsArr.length > 1 ? `${name} (${cName})` : name,
-                Category: sec, Badge: badge, Color: cName, PriceOrig: orig, PriceNow: now,
-                ImageURL: cFile ? (cFile.startsWith("http") ? cFile : rr(cFile)) : "",
-                Tags: (tags || []).join(", "), Description: desc, Specs: specsStr || "",
-                Advantages: (adv || []).join(" | "), SalesPitch: pitch || "",
-                UpsellSKU: upRaw && upRaw[0] ? upRaw[0][0] : "", CrossSellSKUs: (crossIds || []).join(", "),
-                ReadyToko: "Ya", _fromWeb: true
-              });
-            });
-          });
-          return list;
-        }
-
-        const prodMatch = html.match(/const\s+PRODUCTS\s*=\s*(\[[\s\S]*?\n\s*\]);/);
-        if (prodMatch) {
-          const arr = new Function("rr", "imgUrl", "return " + prodMatch[1])(rr, imgUrl);
-          const list = [];
-          arr.forEach((p) => {
-            const vars = Array.isArray(p.colors) && p.colors.length ? p.colors : [{ name: p.colorLabel || "-", sku: p.sku, img: p.img }];
-            vars.forEach((v) => {
-              list.push({
-                StockCode: String(v.sku || p.sku || p.id),
-                "Product Name": vars.length > 1 ? `${p.name} (${v.name})` : p.name,
-                Category: p.section || p.category || "rumah", Badge: p.badge || "", Color: v.name || "",
-                PriceOrig: p.priceOrig || 0, PriceNow: p.priceNow || 0, ImageURL: v.img || p.img || "",
-                Tags: Array.isArray(p.tags) ? p.tags.join(", ") : "", Description: p.desc || "",
-                Specs: p.specs ? Object.entries(p.specs).map(([k, val]) => `${k}:${val}`).join("|") : "",
-                Advantages: Array.isArray(p.advantages) ? p.advantages.join(" | ") : "",
-                SalesPitch: p.salesPitch || "", ReadyToko: "Ya", _fromWeb: true
-              });
-            });
-          });
-          return list;
-        }
-      } catch (e) {
-        console.warn("Membaca index.html dilewati:", e);
-      }
-      return [];
-    }
-
-    async function loadAllData() {
-      const webProducts = await fetchIndexProducts();
-      let sheetProducts = [];
-
-      if (isSheetConnected()) {
-        try {
-          const [resP, resQ] = await Promise.all([
-            fetch(CONFIG.APPS_SCRIPT_URL + "?action=products"),
-            fetch(CONFIG.APPS_SCRIPT_URL + "?action=pending")
-          ]);
-          const dataP = await resP.json(), dataQ = await resQ.json();
-          if (dataP.ok) sheetProducts = (dataP.products || []).map(x => ({ ...x, _fromSheet: true }));
-          if (dataQ.ok) pendingEdits = dataQ.pending || [];
-        } catch (err) {
-          showToast("Gagal memuat data dari Google Sheets: " + err.message);
-        }
-      } else {
-        sheetProducts = JSON.parse(localStorage.getItem("kels_demo_live") || "null") || DEMO_INITIAL_SHEET1;
-        pendingEdits = JSON.parse(localStorage.getItem("kels_demo_pending") || "[]");
-      }
-
-      // Gabungkan seluruh SKU dari index.html + SKU dari Sheet1 (prioritaskan data Sheet1 jika SKU sama)
-      const map = new Map();
-      webProducts.forEach(p => map.set(String(p.StockCode).trim(), p));
-      sheetProducts.forEach(s => {
-        const key = String(s.StockCode).trim();
-        const prev = map.get(key) || {};
-        const merged = { ...prev };
-        Object.keys(s).forEach(k => { if (s[k] !== "" && s[k] !== undefined && s[k] !== null) merged[k] = s[k]; });
-        merged._fromSheet = true;
-        map.set(key, merged);
-      });
-
-      liveProducts = Array.from(map.values());
-      renderStats(); renderTable(); renderPending();
-    }
-
-    function renderStats() {
-      const withImg = liveProducts.filter(p => p.ImageURL && String(p.ImageURL).trim() !== "").length;
-      const incomplete = liveProducts.filter(p => !p.ImageURL || !p.PriceNow).length;
-      document.getElementById("statTotal").textContent = liveProducts.length;
-      document.getElementById("statWithImg").textContent = withImg;
-      document.getElementById("statIncomplete").textContent = incomplete;
-      document.getElementById("statPending").textContent = pendingEdits.length;
-      document.getElementById("pendingBadge").textContent = pendingEdits.length;
-    }
-
-    function renderTable() {
-      const q = document.getElementById("searchBox").value.trim().toLowerCase();
-      const f = document.getElementById("filterComplete").value;
-      const rows = liveProducts.filter(p => {
-        const matchQ = !q || `${p.StockCode} ${p["Product Name"]} ${p.Category}`.toLowerCase().includes(q);
-        const isComp = Boolean(p.ImageURL && p.PriceNow);
-        const matchF = f === "all" || (f === "complete" && isComp) || (f === "incomplete" && !isComp) || (f === "sheet" && p._fromSheet);
-        return matchQ && matchF;
-      });
-      document.getElementById("productsTbody").innerHTML = rows.map(p => {
-        const sku = String(p.StockCode || "");
-        const hasImg = p.ImageURL && String(p.ImageURL).trim() !== "";
-        const isComp = Boolean(hasImg && p.PriceNow);
-        const srcBadge = p._fromSheet ? `<span class="pill-src">Sheet1</span>` : `<span class="pill-src" style="background:#F3EFE7;color:#6B442A;">Web</span>`;
-        return `
-          <tr>
-            <td>${hasImg ? `<img class="thumb" src="${esc(p.ImageURL)}" loading="lazy" onerror="this.outerHTML='<div class=thumb-empty>Broken</div>'">` : `<div class="thumb-empty">Perlu Foto</div>`}</td>
-            <td><strong>${esc(sku)}</strong>${srcBadge}</td>
-            <td><div style="font-weight:700;color:var(--navy);">${esc(p["Product Name"])}</div><small style="color:var(--text-muted);">${esc(p.Description || "Deskripsi belum diisi")}</small></td>
-            <td>${esc(p.Category || "-")} <br/><small style="color:var(--text-muted);">${esc(p.Color || "-")}</small></td>
-            <td><strong>${formatRp(p.PriceNow)}</strong></td>
-            <td><span class="pill-status ${isComp ? "pill-ok" : "pill-warn"}">${isComp ? "Lengkap" : "Perlu Dilengkapi"}</span></td>
-            <td><button class="btn btn-navy" style="padding:6px 12px;font-size:12px;" onclick="openEditModal('${esc(sku)}')">Edit / Lengkapi</button></td>
-          </tr>`;
-      }).join("") || `<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">Tidak ada produk yang cocok.</td></tr>`;
-    }
-
-    function buildFormFields(containerId, item, lockSku = false) {
-      const catOpts = ["pijat","rumah","oven","rice","minuman","blender"].map(c => `<option value="${c}" ${item.Category === c ? "selected" : ""}>${c}</option>`).join("");
-      const prevImg = item.ImageURL ? `<img id="${containerId}-prevImg" src="${esc(item.ImageURL)}" />` : `<div class="thumb-empty" id="${containerId}-prevImg">No Img</div>`;
-      document.getElementById(containerId).innerHTML = `
-        <div class="form-group"><label>StockCode (SKU)*</label><input class="input" name="StockCode" required value="${esc(item.StockCode || "")}" ${lockSku ? "readonly style='background:#EEE'" : ""} /></div>
-        <div class="form-group"><label>Product Name*</label><input class="input" name="Product Name" required value="${esc(item["Product Name"] || "")}" /></div>
-        <div class="form-group"><label>Kategori</label><select class="select" name="Category">${catOpts}</select></div>
-        <div class="form-group"><label>Badge / Label Kartu</label><input class="input" name="Badge" placeholder="cth: Best Seller / Low Sugar" value="${esc(item.Badge || "")}" /></div>
-        <div class="form-group"><label>Warna Varian</label><input class="input" name="Color" placeholder="cth: Putih / Hitam" value="${esc(item.Color || "")}" /></div>
-        <div class="form-group"><label>Ready Stok di Toko</label><select class="select" name="ReadyToko"><option value="Ya" ${item.ReadyToko !== "Tidak" ? "selected" : ""}>Ya (Ready)</option><option value="Tidak" ${item.ReadyToko === "Tidak" ? "selected" : ""}>Tidak / Pre-Order</option></select></div>
-        <div class="form-group"><label>Harga Normal (Rp)</label><input class="input" type="number" name="PriceOrig" value="${esc(item.PriceOrig || "")}" /></div>
-        <div class="form-group"><label>Harga Promo / Jual (Rp)*</label><input class="input" type="number" name="PriceNow" required value="${esc(item.PriceNow || "")}" /></div>
-        <div class="form-group full">
-          <label>URL Foto Produk Resmi (Ruparupa CDN)</label>
-          <input class="input" name="ImageURL" placeholder="https://cdn.ruparupa.io/..." value="${esc(item.ImageURL || "")}" oninput="updatePreview('${containerId}', this.value)" />
-          <div class="preview-box">${prevImg}<small style="color:var(--text-muted);">Gunakan URL foto resmi produk KELS dari Ruparupa agar sesuai SKU.</small></div>
-        </div>
-        <div class="form-group full"><label>Tag Fitur (pisahkan koma)</label><input class="input" name="Tags" placeholder="cth: 800 Watt, Anti-Lengket" value="${esc(item.Tags || "")}" /></div>
-        <div class="form-group full"><label>Deskripsi Singkat Produk</label><textarea class="textarea" rows="2" name="Description">${esc(item.Description || "")}</textarea></div>
-        <div class="form-group full"><label>Spesifikasi Teknis (pisahkan |, cth: Daya:800W|Garansi:12 Bln)</label><input class="input" name="Specs" value="${esc(item.Specs || "")}" /></div>
-        <div class="form-group full"><label>Keunggulan Utama / Selling Points (pisahkan |)</label><textarea class="textarea" rows="2" name="Advantages">${esc(item.Advantages || "")}</textarea></div>
-        <div class="form-group full"><label>Kalimat Pitching Sales</label><textarea class="textarea" rows="2" name="SalesPitch">${esc(item.SalesPitch || "")}</textarea></div>
-        <div class="form-group"><label>SKU Rekomendasi Upsell</label><input class="input" name="UpsellSKU" placeholder="cth: 10574052" value="${esc(item.UpsellSKU || "")}" /></div>
-        <div class="form-group"><label>SKU Cross-Sell (pisahkan koma)</label><input class="input" name="CrossSellSKUs" placeholder="cth: 10534413, 10500456" value="${esc(item.CrossSellSKUs || "")}" /></div>`;
-    }
-
-    function updatePreview(prefix, url) {
-      const box = document.getElementById(prefix + "-prevImg");
-      if (box && url && url.startsWith("http")) box.outerHTML = `<img id="${prefix}-prevImg" src="${esc(url)}" />`;
-    }
-
-    function openEditModal(sku) {
-      const item = liveProducts.find(p => String(p.StockCode) === String(sku)) || { StockCode: sku };
-      document.getElementById("editModalTitle").textContent = `Edit SKU ${sku} — ${item["Product Name"] || ""}`;
-      buildFormFields("editFormFields", item, true);
-      document.getElementById("editModal").classList.add("open");
-    }
-
-    function closeEditModal() { document.getElementById("editModal").classList.remove("open"); }
-
-    async function submitForm(e, mode) {
-      e.preventDefault();
-      const fd = new FormData(e.target), payload = {};
-      fd.forEach((val, key) => { payload[key] = key.startsWith("Price") && val ? Number(val) : val.trim(); });
-
-      if (isFullLive()) {
-        try {
-          const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "submit_edit", idToken: currentUser.idToken, stockCode: payload.StockCode, productName: payload["Product Name"], payload })
-          });
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error);
-          showToast("Berhasil diajukan! Menunggu approval Owner.");
-        } catch (err) { return showToast("Error: " + err.message); }
-      } else {
-        pendingEdits.unshift({ editId: "ED-" + Date.now(), stockCode: payload.StockCode, productName: payload["Product Name"], payload, submittedBy: currentUser.email, submittedAt: new Date().toISOString(), status: "PENDING" });
-        localStorage.setItem("kels_demo_pending", JSON.stringify(pendingEdits));
-        showToast("Tersimpan di antrean approval (Simulasi).");
-      }
-      if (mode === "edit") closeEditModal(); else e.target.reset();
-      await loadAllData();
-      switchTab("approval", document.querySelectorAll(".tab-btn")[2]);
-    }
-
-    function renderPending() {
-      const wrap = document.getElementById("pendingContainer");
-      if (pendingEdits.length === 0) {
-        wrap.innerHTML = `<div class="card-panel" style="text-align:center;color:var(--text-muted);">Belum ada pengajuan edit yang menunggu approval.</div>`;
-        return;
-      }
-      wrap.innerHTML = pendingEdits.map(req => {
-        const oldItem = liveProducts.find(p => String(p.StockCode) === String(req.stockCode)) || {};
-        const p = req.payload || {};
-        const actionBtns = currentUser.isOwner
-          ? `<div style="display:flex;gap:8px;"><button class="btn btn-green" onclick="reviewEdit('${req.editId}','approve')">&#10003; Approve &amp; Live</button><button class="btn btn-red" onclick="reviewEdit('${req.editId}','reject')">&times; Tolak</button></div>`
-          : `<span class="pill-status pill-warn">Menunggu Review Owner (${esc(CONFIG.OWNER_EMAIL)})</span>`;
-        return `
-          <div class="pending-card">
-            <div class="pending-head">
-              <div>
-                <div style="font-size:11px;font-weight:800;color:var(--gold);">${esc(req.editId)} &bull; SKU: ${esc(req.stockCode)}</div>
-                <h3 style="color:var(--navy);font-size:19px;">${esc(req.productName)}</h3>
-                <small style="color:var(--text-muted);">Diajukan oleh: <strong>${esc(req.submittedBy)}</strong> &bull; ${new Date(req.submittedAt).toLocaleString("id-ID")}</small>
-              </div>
-              ${actionBtns}
-            </div>
-            <div class="diff-grid">
-              <div class="diff-box"><strong style="color:var(--text-muted);">Data Sebelumnya:</strong>
-                <div class="diff-row">Nama: ${esc(oldItem["Product Name"] || "(Produk Baru)")}</div>
-                <div class="diff-row">Kategori: ${esc(oldItem.Category || "-")} | Warna: ${esc(oldItem.Color || "-")}</div>
-                <div class="diff-row">Harga: ${formatRp(oldItem.PriceNow)}</div>
-                <div class="diff-row">Foto: ${esc(oldItem.ImageURL || "(Belum ada)")}</div>
-              </div>
-              <div class="diff-box after"><strong style="color:var(--green-dark);">Pengajuan Perubahan (Sesudah):</strong>
-                <div class="diff-row">Nama: ${esc(p["Product Name"])}</div>
-                <div class="diff-row">Kategori: ${esc(p.Category || "-")} | Warna: ${esc(p.Color || "-")}</div>
-                <div class="diff-row">Harga: ${formatRp(p.PriceNow)} (Normal: ${formatRp(p.PriceOrig)})</div>
-                <div class="diff-row">Foto: ${p.ImageURL ? `<a href="${esc(p.ImageURL)}" target="_blank" style="text-decoration:underline;">Lihat Foto &#8599;</a>` : "(Kosong)"}</div>
-              </div>
-            </div>
-          </div>`;
-      }).join("");
-    }
-
-    async function reviewEdit(editId, decision) {
-      if (!currentUser || !currentUser.isOwner) return showToast("Hanya Owner yang bisa melakukan approval.");
-      if (isFullLive()) {
-        try {
-          const res = await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: decision, idToken: currentUser.idToken, editId }) });
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error);
-          showToast(data.message);
-        } catch (err) { return showToast("Gagal: " + err.message); }
-      } else {
-        const idx = pendingEdits.findIndex(x => x.editId === editId);
-        if (idx === -1) return;
-        const req = pendingEdits[idx];
-        if (decision === "approve") {
-          const existingLocal = JSON.parse(localStorage.getItem("kels_demo_live") || "null") || DEMO_INITIAL_SHEET1;
-          const eIdx = existingLocal.findIndex(x => String(x.StockCode) === String(req.stockCode));
-          if (eIdx > -1) existingLocal[eIdx] = Object.assign({}, existingLocal[eIdx], req.payload, { _fromSheet: true });
-          else existingLocal.push({ ...req.payload, _fromSheet: true });
-          localStorage.setItem("kels_demo_live", JSON.stringify(existingLocal));
-        }
-        pendingEdits.splice(idx, 1);
-        localStorage.setItem("kels_demo_pending", JSON.stringify(pendingEdits));
-        showToast(decision === "approve" ? "Disetujui! Data diperbarui (Simulasi)." : "Pengajuan ditolak.");
-      }
-      loadAllData();
-    }
-
-    function switchTab(tabId, btnEl) {
-      ["list","add","approval"].forEach(t => document.getElementById("tab-" + t).style.display = t === tabId ? "block" : "none");
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      if (btnEl) btnEl.classList.add("active");
-    }
-  </script>
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <script type="module" src="./admin-app.js"></script>
 </body>
 </html>
