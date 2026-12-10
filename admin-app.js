@@ -1,4 +1,5 @@
 import QRCode from './vendor/qrcode.esm.js';
+import { renderSheetSyncSection, triggerAutoSheetSync } from './sheet-sync.js';
 import { SECTIONS, LEGACY_RAW_PRODUCTS } from './legacy-products-data.js';
 import {
   BOOTSTRAPPED_ADMIN_EMAIL,
